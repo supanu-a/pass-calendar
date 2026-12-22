@@ -1,0 +1,132 @@
+{
+  "generated_at": "2026-12-22T16:25:00+09:00",
+  "duration_seconds": 17.03,
+  "site_dir": "/workspace/work/pass-calendar",
+  "screenshot_dir": "/workspace/downloads/pass-calendar/screenshots",
+  "tests": [
+    {
+      "name": "01 기본 시나리오 — 10회 30만 vs 6회 24만 · 가능 6일 → B 승 · 10,000원 절약",
+      "status": "PASS",
+      "passed": 37,
+      "failed": 0,
+      "total": 37,
+      "seconds": 0.96,
+      "failures": []
+    },
+    {
+      "name": "02 가능일 0일 — 모든 날 제외/모든 요일 끔 → 계산 불가 · NaN/Infinity 없음",
+      "status": "PASS",
+      "passed": 39,
+      "failed": 0,
+      "total": 39,
+      "seconds": 1.06,
+      "failures": []
+    },
+    {
+      "name": "03 윤년(2028-02-29) · 비윤년 · 월말/연말 경계 · 월 이동",
+      "status": "PASS",
+      "passed": 45,
+      "failed": 0,
+      "total": 45,
+      "seconds": 0.89,
+      "failures": []
+    },
+    {
+      "name": "04 가능 요일 토글 · 주당 최대 참여 제한(월요일 시작 주차)",
+      "status": "PASS",
+      "passed": 25,
+      "failed": 0,
+      "total": 25,
+      "seconds": 0.9,
+      "failures": []
+    },
+    {
+      "name": "05 A/B 개별 만료일 상이 케이스",
+      "status": "PASS",
+      "passed": 39,
+      "failed": 0,
+      "total": 39,
+      "seconds": 0.61,
+      "failures": []
+    },
+    {
+      "name": "06 동률·한쪽만 계산 불가·무효 입력·음수/소수 정리",
+      "status": "PASS",
+      "passed": 42,
+      "failed": 0,
+      "total": 42,
+      "seconds": 0.85,
+      "failures": []
+    },
+    {
+      "name": "07 URL 링크 복사 → 재오픈 상태 복원",
+      "status": "PASS",
+      "passed": 48,
+      "failed": 0,
+      "total": 48,
+      "seconds": 2.59,
+      "failures": []
+    },
+    {
+      "name": "08 KO→EN→JA 언어·통화 전환 · 자동 감지 · 금지 문구 비노출",
+      "status": "PASS",
+      "passed": 75,
+      "failed": 0,
+      "total": 75,
+      "seconds": 1.43,
+      "failures": []
+    },
+    {
+      "name": "09 종목별 프리셋 5종 (이름·가격·횟수만 채움)",
+      "status": "PASS",
+      "passed": 101,
+      "failed": 0,
+      "total": 101,
+      "seconds": 1.29,
+      "failures": []
+    },
+    {
+      "name": "10 푸터 면책 2줄 · 개인정보처리방침/이용약관/문의 다이얼로그",
+      "status": "PASS",
+      "passed": 23,
+      "failed": 0,
+      "total": 23,
+      "seconds": 1.26,
+      "failures": []
+    },
+    {
+      "name": "11 PWA(매니페스트·아이콘·서비스 워커 캐시) · 메타 · _headers · README",
+      "status": "PASS",
+      "passed": 74,
+      "failed": 0,
+      "total": 74,
+      "seconds": 0.24,
+      "failures": []
+    },
+    {
+      "name": "12 build_i18n.py 정적 다국어 페이지 생성(선택 기능)",
+      "status": "PASS",
+      "passed": 29,
+      "failed": 0,
+      "total": 29,
+      "seconds": 0.83,
+      "failures": []
+    },
+    {
+      "name": "13 390px 모바일 / 1280px 데스크톱 레이아웃 · 가로 스크롤 0 · 콘솔 오류 0 · 스크린샷 4장",
+      "status": "PASS",
+      "passed": 33,
+      "failed": 0,
+      "total": 33,
+      "seconds": 2.4,
+      "failures": []
+    }
+  ],
+  "summary": {
+    "tests_passed": 13,
+    "tests_total": 13,
+    "checks_passed": 610,
+    "checks_total": 610,
+    "checks_failed": 0
+  }
+}

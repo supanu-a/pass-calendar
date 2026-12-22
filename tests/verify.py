@@ -1,0 +1,1372 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""횟수권 A vs B — 실제 회당가·달력 비교기 · 자동 검증 (Playwright, Python)
+
+실행:
+    python3 work/pass-calendar/tests/verify.py
+
+- 로컬 정적 서버(127.0.0.1 임의 포트)로 work/pass-calendar 를 띄우고 headless Chromium 으로 검증한다.
+- 스크린샷: downloads/pass-calendar/screenshots/ (SCREENSHOT_DIR 환경변수로 변경 가능)
+  · mobile-390-top.png / mobile-390-calendar.png / desktop-1280-top.png / desktop-1280-en.png (필수 4장)
+  · full-page 등 참고용(선택)
+- 결과 요약은 stdout, 상세는 tests/last-run.json 에 남긴다.
+"""
+from __future__ import annotations
+
+import functools
+import http.server
+import json
+import os
+import re
+import shutil
+import socketserver
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import traceback
+import urllib.request
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SITE_DIR = HERE.parent                      # work/pass-calendar
+WORKSPACE = HERE.parents[2]                 # /workspace
+SHOT_DIR = Path(os.environ.get('SCREENSHOT_DIR', str(WORKSPACE / 'downloads' / 'pass-calendar' / 'screenshots')))
+REPORT_PATH = HERE / 'last-run.json'
+KST = timezone(timedelta(hours=9))
+
+
+def _ensure_chrome_libs() -> str | None:
+    """이 환경의 chromium_headless_shell 은 libnspr4 등이 없어, 추출해 둔 chromedeps 경로를 LD_LIBRARY_PATH에 붙인다."""
+    candidates = [
+        os.environ.get('CHROME_DEPS_DIR', ''),
+        str(WORKSPACE / 'tmp' / 'chromedeps' / 'root' / 'usr' / 'lib' / 'x86_64-linux-gnu'),
+        '/workspace/tmp/chromedeps/root/usr/lib/x86_64-linux-gnu',
+    ]
+    cur = os.environ.get('LD_LIBRARY_PATH', '')
+    for c in candidates:
+        if c and Path(c).is_dir():
+            parts = [p for p in cur.split(':') if p]
+            if c not in parts:
+                os.environ['LD_LIBRARY_PATH'] = c + (':' + cur if cur else '')
+            return c
+    return None
+
+
+_ensure_chrome_libs()
+from playwright.sync_api import sync_playwright  # noqa: E402
+
+BASE = ''
+ORIGIN = ''
+PUBLIC_BASE = 'https://supanu-a.github.io/pass-calendar/'
+
+
+# --------------------------------------------------------------------------- HTTP helpers
+class _QuietHandler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, fmt, *args):  # noqa: D401
+        pass
+
+    def end_headers(self):
+        self.send_header('Cache-Control', 'no-store')
+        super().end_headers()
+
+
+class _Server(socketserver.ThreadingTCPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+
+def start_server(directory: Path):
+    handler = functools.partial(_QuietHandler, directory=str(directory))
+    srv = _Server(('127.0.0.1', 0), handler)
+    port = srv.server_address[1]
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, f'http://127.0.0.1:{port}/'
+
+
+def http_get(url: str):
+    req = urllib.request.Request(url, headers={'Cache-Control': 'no-store'})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return r.status, r.read(), dict(r.headers)
+
+
+# --------------------------------------------------------------------------- test framework
+class Checks:
+    def __init__(self, name: str):
+        self.name = name
+        self.passed = 0
+        self.failures: list[str] = []
+
+    @property
+    def total(self) -> int:
+        return self.passed + len(self.failures)
+
+    def ok(self, cond: bool, msg: str):
+        if cond:
+            self.passed += 1
+        else:
+            self.failures.append(msg)
+            print('   FAIL:', msg)
+
+    def eq(self, actual, expected, msg: str):
+        self.ok(actual == expected, f'{msg} — expected {expected!r}, got {actual!r}')
+
+    def ne(self, actual, unexpected, msg: str):
+        self.ok(actual != unexpected, f'{msg} — did not expect {unexpected!r}')
+
+    def contains(self, needle: str, hay, msg: str):
+        hay_s = hay if isinstance(hay, str) else str(hay)
+        self.ok(needle in hay_s, f'{msg} — {needle!r} not in {hay_s[:200]!r}')
+
+    def not_contains(self, needle: str, hay, msg: str):
+        hay_s = hay if isinstance(hay, str) else str(hay)
+        self.ok(needle not in hay_s, f'{msg} — found forbidden {needle!r}')
+
+    def matches(self, pattern: str, text: str, msg: str, flags: int = 0):
+        self.ok(re.search(pattern, text, flags) is not None, f'{msg} — /{pattern}/ not matched in {text[:200]!r}')
+
+
+# --------------------------------------------------------------------------- page helpers
+def norm(s: str | None) -> str:
+    return re.sub(r'\s+', ' ', s or '').strip()
+
+
+def txt(page, sel: str) -> str:
+    return norm(page.locator(sel).first.inner_text())
+
+
+def attr(page, sel: str, name: str) -> str | None:
+    return page.locator(sel).first.get_attribute(name)
+
+
+def body_text(page) -> str:
+    return page.evaluate('document.body.innerText')
+
+
+def pstate(page) -> dict:
+    return page.evaluate('window.PassCalc.getState()')
+
+
+def open_page(browser, url=None, width=1280, height=1000, locale='ko-KR', mobile=False, dpr=1,
+              block_sw=True, clipboard=True):
+    kw = dict(
+        viewport={'width': width, 'height': height},
+        locale=locale,
+        timezone_id='Asia/Seoul',
+        device_scale_factor=dpr,
+    )
+    if mobile:
+        kw.update(is_mobile=True, has_touch=True)
+    if block_sw:
+        kw['service_workers'] = 'block'
+    ctx = browser.new_context(**kw)
+    if clipboard:
+        try:
+            ctx.grant_permissions(['clipboard-read', 'clipboard-write'], origin=ORIGIN)
+        except Exception:
+            pass
+    page = ctx.new_page()
+    errs: list[str] = []
+    page.on('console', lambda m: errs.append('console.' + m.type + ': ' + m.text) if m.type == 'error' else None)
+    page.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
+    page.goto(url or BASE, wait_until='load')
+    page.wait_for_selector('html.ready', timeout=10000)
+    page.wait_for_timeout(60)
+    return ctx, page, errs
+
+
+def safe_close(ctx):
+    try:
+        ctx.close()
+    except Exception:
+        pass
+
+
+def set_dates(page, start: str, end: str):
+    page.locator('#startDate').fill(start)
+    page.locator('#endDate').fill(end)
+    page.wait_for_timeout(40)
+
+
+def set_pass(page, letter: str, name=None, price=None, count=None, expiry=None):
+    L = letter.upper()
+    if name is not None:
+        page.locator(f'#name{L}').fill(name)
+    if price is not None:
+        page.locator(f'#price{L}').fill(str(price))
+    if count is not None:
+        page.locator(f'#count{L}').fill(str(count))
+    if expiry is not None:
+        page.locator(f'#expiry{L}').fill(expiry)
+    page.wait_for_timeout(30)
+
+
+def click_cal(page, iso: str):
+    page.locator(f'.cal-day[data-date="{iso}"]').click()
+    page.wait_for_timeout(25)
+
+
+def goto_month(page, iso_ym: str):
+    """viewMonth를 YYYY-MM 로 맞춘다 (달력 ◀ ▶ 클릭)."""
+    for _ in range(48):
+        cur = pstate(page)['viewMonth']
+        if cur == iso_ym:
+            return
+        cy, cm = [int(x) for x in cur.split('-')]
+        ty, tm = [int(x) for x in iso_ym.split('-')]
+        if (cy, cm) < (ty, tm):
+            page.locator('#calNext').click()
+        else:
+            page.locator('#calPrev').click()
+        page.wait_for_timeout(20)
+
+
+def wait_lang(page, lang: str):
+    page.wait_for_function("(l) => document.documentElement.lang === l", arg=lang, timeout=6000)
+    page.wait_for_timeout(80)
+
+
+def no_nan_check(c: Checks, page, label: str = ''):
+    text = body_text(page)
+    for bad in ('NaN', 'Infinity', 'undefined', 'null'):
+        c.ok(bad not in text, f'{label} 화면에 {bad} 문자열이 없어야 함')
+
+
+# --------------------------------------------------------------------------- tests
+def t01_default_scenario(browser, c: Checks):
+    """기본 시나리오: 10회 30만 vs 6회 24만 · 가능 6일 → A 50,000원/회 · 4회 소멸, B 40,000원/회 승, 10,000원 절약."""
+    ctx, page, errs = open_page(browser)
+    try:
+        st = pstate(page)
+        c.eq(st['lang'], 'ko', '기본 언어 ko')
+        c.eq(st['currency'], 'KRW', '기본 통화 KRW')
+        c.eq(st['presetKey'], 'pt', '기본 프리셋 PT 활성')
+        d0 = datetime.fromisoformat(st['start'])
+        d1 = datetime.fromisoformat(st['end'])
+        c.eq((d1 - d0).days + 1, 6, '기본 기간은 6일(시작일 포함)')
+        c.eq(d0.date(), datetime.now(KST).date(), '기본 시작일은 오늘(KST)')
+        c.eq(st['weekdays'], [True] * 7, '기본 가능 요일은 월~일 전부')
+        c.eq(st['cap'], None, '기본 주당 제한 없음')
+        c.eq(st['excluded'], [], '기본 제외일 없음')
+        c.eq(st['passes']['A']['name'], '10회권', '기본 A 이름')
+        c.eq(st['passes']['B']['name'], '6회권', '기본 B 이름')
+
+        c.eq(txt(page, '.avail-main'), '가능 6일', '가능 방문일 6일 표시')
+        c.ok('is-zero' not in (attr(page, '#availBox', 'class') or ''), '가능 6일일 때 is-zero 아님')
+
+        # Pass A
+        c.eq(txt(page, '#usableA'), '6회', 'A 실제 사용 6회')
+        c.eq(txt(page, '#wastedA'), '4회', 'A 버려지는 횟수 4회')
+        c.eq(txt(page, '#listPerA'), '₩30,000', 'A 표시 회당가 ₩30,000')
+        c.eq(txt(page, '#realPerA'), '₩50,000', 'A 진짜 회당가 ₩50,000')
+        c.eq(page.locator('#priceA').input_value(), '300000', 'A 가격 입력값 300000')
+        c.eq(page.locator('#countA').input_value(), '10', 'A 포함 횟수 입력값 10')
+
+        # Pass B
+        c.eq(txt(page, '#usableB'), '6회', 'B 실제 사용 6회')
+        c.eq(txt(page, '#wastedB'), '0회', 'B 버려지는 횟수 0회')
+        c.eq(txt(page, '#listPerB'), '₩40,000', 'B 표시 회당가 ₩40,000')
+        c.eq(txt(page, '#realPerB'), '₩40,000', 'B 진짜 회당가 ₩40,000')
+
+        # 승자 배지
+        c.ok(page.locator('#badgeB').is_visible(), 'B 승자 배지 노출')
+        c.ok(not page.locator('#badgeA').is_visible(), 'A 배지 숨김')
+        c.eq(txt(page, '#badgeTextB'), '더 저렴 · 회당 ₩10,000 절약', 'B 배지: 더 저렴 · 회당 ₩10,000 절약')
+        c.contains('is-winner', attr(page, '#cardB', 'class') or '', 'B 카드 승자 강조 클래스')
+        c.not_contains('is-winner', attr(page, '#cardA', 'class') or '', 'A 카드 승자 강조 아님')
+
+        # 계산 API
+        pa = page.evaluate("window.PassCalc.computePass('A')")
+        pb = page.evaluate("window.PassCalc.computePass('B')")
+        c.eq(pa['realPer'], 50000.0, 'A realPer 정확값 50000')
+        c.eq(pa['wasted'], 4, 'A wasted 정확값 4')
+        c.eq(pb['realPer'], 40000.0, 'B realPer 정확값 40000')
+        c.eq(pb['wasted'], 0, 'B wasted 정확값 0')
+        c.eq(round(pb['realPer'] - pa['realPer'], 6), -10000.0, 'B가 회당 10,000 저렴')
+        no_nan_check(c, page, '기본')
+        c.eq(errs, [], '기본 페이지 콘솔 오류 0')
+    finally:
+        safe_close(ctx)
+
+
+def t02_zero_days(browser, c: Checks):
+    """가능일 0(모든 날 제외 / 모든 요일 끔) → 계산 불가, NaN·Infinity 없음, 제외 해제 시 복원."""
+    ctx, page, errs = open_page(browser)
+    try:
+        set_dates(page, '2026-12-22', '2026-12-27')
+        c.eq(txt(page, '.avail-main'), '가능 6일', '기간 설정 후 가능 6일')
+        for d in range(22, 28):
+            click_cal(page, f'2026-12-{d}')
+        c.eq(txt(page, '.avail-main'), '가능 0일', '6일 모두 제외 시 가능 0일')
+        c.contains('is-zero', attr(page, '#availBox', 'class') or '', '가능 0일 강조(is-zero)')
+        c.eq(txt(page, '#exclCount'), '제외 6일', '제외일 수 6일 표시')
+        c.eq(page.locator('.cal-day.ex').count(), 6, '제외된 셀 6개')
+        c.eq(txt(page, '#usableA'), '0회', 'A 실제 사용 0회')
+        c.eq(txt(page, '#wastedA'), '10회', 'A 버려지는 횟수 10회')
+        c.eq(txt(page, '#listPerA'), '₩30,000', 'A 표시 회당가는 그대로')
+        c.eq(txt(page, '#realPerA'), '계산 불가', 'A 진짜 회당가 계산 불가')
+        c.eq(txt(page, '#usableB'), '0회', 'B 실제 사용 0회')
+        c.eq(txt(page, '#wastedB'), '6회', 'B 버려지는 횟수 6회')
+        c.eq(txt(page, '#realPerB'), '계산 불가', 'B 진짜 회당가 계산 불가')
+        c.ok(page.locator('#badgeA').is_hidden(), '0일일 때 A 배지 없음')
+        c.ok(page.locator('#badgeB').is_hidden(), '0일일 때 B 배지 없음')
+        c.not_contains('is-winner', attr(page, '#cardA', 'class') or '', '0일일 때 A 승자 강조 없음')
+        c.not_contains('is-winner', attr(page, '#cardB', 'class') or '', '0일일 때 B 승자 강조 없음')
+        pa = page.evaluate("window.PassCalc.computePass('A')")
+        c.eq(pa['realPer'], None, 'A realPer null (0 나눗셈 없음)')
+        c.eq(pa['calcOk'], False, 'A calcOk false')
+        c.eq(page.evaluate("window.PassCalc.computePass('B').realPer"), None, 'B realPer null')
+        no_nan_check(c, page, '0일')
+
+        # 하나 해제 → 복원: 1일 가능 → A 300,000원/회, B 240,000원/회, 절약 60,000
+        click_cal(page, '2026-12-25')
+        c.eq(txt(page, '.avail-main'), '가능 1일', '하나 해제 시 가능 1일')
+        c.eq(txt(page, '#exclCount'), '제외 5일', '제외 5일')
+        c.eq(txt(page, '#realPerA'), '₩300,000', '1일 가능 시 A 300,000')
+        c.eq(txt(page, '#realPerB'), '₩240,000', '1일 가능 시 B 240,000')
+        c.eq(txt(page, '#badgeTextB'), '더 저렴 · 회당 ₩60,000 절약', 'B 절약 60,000')
+        c.eq(txt(page, '#wastedA'), '9회', 'A 소멸 9회')
+
+        # 모든 요일 끄기 → 0일
+        for wd in range(1, 8):
+            page.locator(f'.weekday-btn[data-wd="{wd}"]').click()
+        page.wait_for_timeout(30)
+        c.eq(txt(page, '.avail-main'), '가능 0일', '모든 요일 끔 → 가능 0일')
+        c.eq(txt(page, '#realPerA'), '계산 불가', '요일 전부 끔 → A 계산 불가')
+        c.eq(txt(page, '#realPerB'), '계산 불가', '요일 전부 끔 → B 계산 불가')
+        # 제외일이 있어도 요일이 꺼지면 활성 제외 수는 0으로 표시
+        c.ok(page.locator('#exclCount').is_hidden(), '요일 전부 꺼지면 활성 제외 표시 숨김')
+        c.eq(page.locator('.cal-day.ex').count(), 0, '요일 꺼진 날은 제외 스타일 대신 불가 스타일')
+        no_nan_check(c, page, '요일 전부 끔')
+        c.eq(errs, [], '0일 테스트 콘솔 오류 0')
+    finally:
+        safe_close(ctx)
+
+
+def t03_leap_and_month_end(browser, c: Checks):
+    """윤년(2028-02-29) · 비윤년(2027-02-28) · 월말/연말 경계 · 월 이동 · 범위 밖 셀."""
+    ctx, page, errs = open_page(browser)
+    try:
+        # --- 윤년 2028-02-28 ~ 2028-03-01 (3일)
+        set_dates(page, '2028-02-28', '2028-03-01')
+        c.eq(pstate(page)['viewMonth'], '2028-02', '시작일 변경 시 달력이 2028-02로 이동')
+        c.contains('2028', txt(page, '#calMonthLabel'), '월 라벨 2028 포함')
+        c.contains('2월', txt(page, '#calMonthLabel'), '월 라벨 2월')
+        c.eq(txt(page, '.avail-main'), '가능 3일', '윤년 2/28~3/1 = 3일')
+        c.ok(page.locator('.cal-day.ok[data-date="2028-02-29"]').count() == 1, '2028-02-29 가능일 셀 존재')
+        c.ok(page.locator('.cal-day.ok[data-date="2028-02-28"]').count() == 1, '2028-02-28 가능일 셀 존재')
+        c.eq(page.locator('#calGrid .cal-day.ok').count(), 2, '2월 달력에서 가능일 셀은 28·29 두 개')
+        c.eq(page.locator('#calGrid .cal-day.off, #calGrid .cal-day.out').count() > 0, True, '범위 밖/불가 셀 존재')
+
+        click_cal(page, '2028-02-29')
+        c.eq(txt(page, '.avail-main'), '가능 2일', '윤년 2/29 제외 → 가능 2일')
+        c.contains('ex', attr(page, '.cal-day[data-date="2028-02-29"]', 'class') or '', '2/29 제외 스타일')
+        c.eq(txt(page, '#exclCount'), '제외 1일', '제외 1일')
+
+        page.locator('#calNext').click()
+        page.wait_for_timeout(40)
+        c.eq(pstate(page)['viewMonth'], '2028-03', '▶ 클릭 시 2028-03 이동')
+        c.contains('2028', txt(page, '#calMonthLabel'), '3월 라벨 연도')
+        c.contains('3월', txt(page, '#calMonthLabel'), '3월 라벨')
+        c.ok(page.locator('.cal-day.ok[data-date="2028-03-01"]').count() == 1, '3/1 가능일 셀 존재')
+        cls0302 = attr(page, '.cal-day[data-date="2028-03-02"]', 'class') or ''
+        c.contains('out', cls0302, '3/2 범위 밖(out) 셀')
+        click_cal(page, '2028-03-01')
+        c.eq(txt(page, '.avail-main'), '가능 1일', '2/29·3/1 제외 → 가능 1일')
+        c.eq(page.locator('.cal-day.ex[data-date="2028-03-01"]').count(), 1, '3/1 제외 스타일')
+
+        # --- 비윤년 2027-02-26 ~ 2027-03-01 (4일, 2/29 없음)
+        set_dates(page, '2027-02-26', '2027-03-01')
+        c.eq(txt(page, '.avail-main'), '가능 4일', '2027-02-26~03-01 = 4일')
+        c.contains('2027', txt(page, '#calMonthLabel'), '2027-02 라벨 연도')
+        c.ok(page.locator('.cal-day[data-date="2027-02-29"]').count() == 0, '비윤년에는 2027-02-29 셀 없음')
+        c.eq(txt(page, '.cal-day[data-date="2027-02-28"]'), '28', '2027-02 마지막 날 = 28일')
+        c.ok(page.locator('.cal-day.ok[data-date="2027-02-26"]').count() == 1, '2027-02-26 가능일')
+        c.ok(page.locator('.cal-day.ok[data-date="2027-02-28"]').count() == 1, '2027-02-28 가능일')
+        c.eq(pstate(page)['excluded'], [], '범위 밖이 된 이전 제외일 정리')
+
+        # --- 연말/월말 2026-12-30 ~ 2027-01-02 (4일)
+        set_dates(page, '2026-12-30', '2027-01-02')
+        c.eq(pstate(page)['viewMonth'], '2026-12', '연말 범위 시작월 2026-12')
+        c.eq(txt(page, '.avail-main'), '가능 4일', '2026-12-30~2027-01-02 = 4일')
+        c.ok(page.locator('.cal-day.ok[data-date="2026-12-30"]').count() == 1, '12/30 가능일')
+        c.ok(page.locator('.cal-day.ok[data-date="2026-12-31"]').count() == 1, '12/31 가능일')
+        c.ok(page.locator('.cal-day[data-date="2026-12-29"]').count() == 1 and
+             'ok' not in (attr(page, '.cal-day[data-date="2026-12-29"]', 'class') or ''), '12/29는 가능일 아님')
+        page.locator('#calNext').click()
+        page.wait_for_timeout(40)
+        c.eq(pstate(page)['viewMonth'], '2027-01', '▶ 클릭 시 2027-01')
+        c.contains('2027', txt(page, '#calMonthLabel'), '2027년 라벨')
+        c.contains('1월', txt(page, '#calMonthLabel'), '1월 라벨')
+        c.ok(page.locator('.cal-day.ok[data-date="2027-01-01"]').count() == 1, '2027-01-01 가능일')
+        c.ok(page.locator('.cal-day.ok[data-date="2027-01-02"]').count() == 1, '2027-01-02 가능일')
+        c.contains('out', attr(page, '.cal-day[data-date="2027-01-03"]', 'class') or '', '2027-01-03 범위 밖')
+        page.locator('#calPrev').click()
+        page.wait_for_timeout(40)
+        c.eq(pstate(page)['viewMonth'], '2026-12', '◀ 클릭 시 2026-12 복귀')
+        click_cal(page, '2026-12-31')
+        c.eq(txt(page, '.avail-main'), '가능 3일', '12/31 제외 → 가능 3일')
+        url = page.evaluate('window.PassCalc.getShareUrl()')
+        c.contains('x=2026-12-31', url.replace('%2C', ','), 'URL x 파라미터에 2026-12-31')
+
+        # --- 시작일을 종료일보다 뒤로 → 기간 자동 보정
+        page.locator('#startDate').fill('2027-01-05')
+        page.wait_for_timeout(50)
+        st = pstate(page)
+        c.eq(st['start'], '2027-01-05', '시작일 뒤로 이동')
+        c.eq(st['end'], '2027-01-05', '시작일이 종료일보다 뒤면 종료일이 따라옴')
+        c.eq(st['viewMonth'], '2027-01', '시작일 월로 달력 이동')
+        c.eq(txt(page, '.avail-main'), '가능 1일', '하루 범위 → 가능 1일')
+        c.eq(st['excluded'], [], '범위 밖 제외일 정리(2026-12-31)')
+        c.eq(errs, [], '윤년·경계 테스트 콘솔 오류 0')
+    finally:
+        safe_close(ctx)
+
+
+def t04_weekly_cap_and_weekdays(browser, c: Checks):
+    """가능 요일 토글과 주당 최대 제한(월요일 시작 주차) 계산."""
+    ctx, page, errs = open_page(browser)
+    try:
+        set_dates(page, '2026-12-21', '2027-01-03')  # 월~일 2주 = 14일
+        c.eq(txt(page, '.avail-main'), '가능 14일', '2주 전부 가능 = 14일')
+
+        # 주당 최대 2 → 주당 2일 × 2주 = 4일
+        page.locator('#weeklyCap').fill('2')
+        page.wait_for_timeout(40)
+        c.eq(pstate(page)['cap'], 2, '주당 제한 상태 2')
+        c.eq(txt(page, '.avail-main'), '가능 4일', '주당 2회 × 2주 = 가능 4일')
+        pa = page.evaluate("window.PassCalc.computePass('A')")
+        pb = page.evaluate("window.PassCalc.computePass('B')")
+        c.eq(pa['usable'], 4, 'A 실제 사용 4회 (주당 제한 반영)')
+        c.eq(pa['wasted'], 6, 'A 버려지는 횟수 6회')
+        c.eq(pa['realPer'], 75000.0, 'A 진짜 회당가 75,000')
+        c.eq(pb['usable'], 4, 'B 실제 사용 4회')
+        c.eq(pb['wasted'], 2, 'B 버려지는 횟수 2회')
+        c.eq(pb['realPer'], 60000.0, 'B 진짜 회당가 60,000')
+
+        # 첫 주에서 2일 제외해도 주당 2일 상한이라 변화 없음
+        click_cal(page, '2026-12-21')
+        click_cal(page, '2026-12-22')
+        c.eq(txt(page, '.avail-main'), '가능 4일', '제외 2일이어도 1주차 가능일 5≥2라 4일 유지')
+        c.eq(txt(page, '#exclCount'), '제외 2일', '제외 2일 표시')
+
+        # 주당 1 → 2주 × 1 = 2일
+        page.locator('#weeklyCap').fill('1')
+        page.wait_for_timeout(40)
+        c.eq(txt(page, '.avail-main'), '가능 2일', '주당 1회 × 2주 = 가능 2일')
+
+        # 제한 해제 → 14 - 2 = 12일
+        page.locator('#weeklyCap').fill('')
+        page.wait_for_timeout(40)
+        c.eq(pstate(page)['cap'], None, '주당 제한 비움 → null')
+        c.eq(txt(page, '.avail-main'), '가능 12일', '제한 해제 시 14-2 = 12일')
+
+        # 주당 제한 범위 밖 값: 9 → 7로 보정
+        page.locator('#weeklyCap').fill('9')
+        page.wait_for_timeout(40)
+        c.eq(page.locator('#weeklyCap').input_value(), '7', '주당 최대 9 입력 → 7로 보정')
+        c.eq(pstate(page)['cap'], 7, 'cap 7')
+        page.locator('#weeklyCap').fill('')
+        page.wait_for_timeout(30)
+
+        # 요일 토글: 토·일 끄기 → 10일 - 제외 2일(월,화) = 8일
+        page.locator('.weekday-btn[data-wd="6"]').click()
+        page.locator('.weekday-btn[data-wd="7"]').click()
+        page.wait_for_timeout(40)
+        c.eq(txt(page, '.avail-main'), '가능 8일', '토·일 끄면 10일 중 2일 제외 = 8일')
+        c.eq(attr(page, '.weekday-btn[data-wd="6"]', 'aria-pressed'), 'false', '토 버튼 aria-pressed=false')
+        c.eq(attr(page, '.weekday-btn[data-wd="1"]', 'aria-pressed'), 'true', '월 버튼 aria-pressed=true')
+        cls_sat = attr(page, '.cal-day[data-date="2026-12-26"]', 'class') or ''
+        c.contains('off', cls_sat, '토요일 셀은 off(불가)')
+        c.ok(page.locator('.cal-day[data-date="2026-12-26"]').is_disabled(), '요일 꺼진 셀은 비활성')
+        # 다시 켜기 → 제외 2일 유지로 12일
+        page.locator('.weekday-btn[data-wd="6"]').click()
+        page.locator('.weekday-btn[data-wd="7"]').click()
+        page.wait_for_timeout(40)
+        c.eq(txt(page, '.avail-main'), '가능 12일', '토·일 다시 켜면 12일 복귀')
+        st = pstate(page)
+        c.eq(st['weekdays'], [True] * 7, '요일 전부 켜짐 상태')
+        c.eq(st['excluded'], ['2026-12-21', '2026-12-22'], '제외일 유지')
+        c.eq(errs, [], '주당 제한 테스트 콘솔 오류 0')
+    finally:
+        safe_close(ctx)
+
+
+def t05_individual_expiry(browser, c: Checks):
+    """A/B 개별 만료일 상이 케이스 (공통 종료일 무시·덮어쓰기, 시작일 이전 만료 → 0일)."""
+    ctx, page, errs = open_page(browser)
+    try:
+        set_dates(page, '2026-12-22', '2027-01-04')  # 14일
+        c.eq(txt(page, '.avail-main'), '가능 14일', '공통 14일')
+        set_pass(page, 'A', name='10회권', price=300000, count=10)
+        set_pass(page, 'B', name='6회권', price=240000, count=6)
+
+        # A 만료 2026-12-27 (6일) → 6회 사용·4회 소멸·50,000원/회
+        set_pass(page, 'A', expiry='2026-12-27')
+        c.eq(txt(page, '.avail-main'), '가능 14일', '개별 만료일은 공통 가능일 표시를 바꾸지 않음')
+        c.eq(txt(page, '#usableA'), '6회', 'A 만료 12/27 → 사용 6회')
+        c.eq(txt(page, '#wastedA'), '4회', 'A 소멸 4회')
+        c.eq(txt(page, '#realPerA'), '₩50,000', 'A 진짜 회당가 ₩50,000')
+        c.eq(txt(page, '#usableB'), '6회', 'B(공통 종료일 1/4, 14일) 사용 6회')
+        c.eq(txt(page, '#wastedB'), '0회', 'B 소멸 0회')
+        c.eq(txt(page, '#realPerB'), '₩40,000', 'B 진짜 회당가 ₩40,000')
+        c.eq(txt(page, '#badgeTextB'), '더 저렴 · 회당 ₩10,000 절약', 'B 승 · 10,000 절약')
+        st = pstate(page)
+        c.eq(st['passes']['A']['expiry'], '2026-12-27', '상태 A expiry')
+        c.eq(st['passes']['B']['expiry'], '', '상태 B expiry 빈 값')
+        url = page.evaluate('window.PassCalc.getShareUrl()')
+        c.contains('ae=2026-12-27', url, 'URL ae=2026-12-27')
+        c.contains('be=&', url + '&', 'URL be 빈 값')
+
+        # A 만료 2027-01-01 (11일) → 10회 모두 사용 가능(30,000원/회) → A 승
+        set_pass(page, 'A', expiry='2027-01-01')
+        c.eq(txt(page, '#usableA'), '10회', 'A 11일 가능 → 10회 모두 사용')
+        c.eq(txt(page, '#wastedA'), '0회', 'A 소멸 0회')
+        c.eq(txt(page, '#realPerA'), '₩30,000', 'A 진짜 회당가 ₩30,000')
+        c.eq(txt(page, '#badgeTextA'), '더 저렴 · 회당 ₩10,000 절약', 'A 승 · 10,000 절약')
+        c.ok(page.locator('#badgeA').is_visible() and page.locator('#badgeB').is_hidden(), 'A만 배지 노출')
+        c.contains('is-winner', attr(page, '#cardA', 'class') or '', 'A 카드 승자 강조')
+        c.not_contains('is-winner', attr(page, '#cardB', 'class') or '', 'B 카드 강조 해제')
+
+        # B 만료 2026-12-24 (3일) → B 사용 3회·소멸 3회·80,000원/회 → A 승 50,000 절약
+        set_pass(page, 'B', expiry='2026-12-24')
+        c.eq(txt(page, '#usableB'), '3회', 'B 3일 가능 → 3회 사용')
+        c.eq(txt(page, '#wastedB'), '3회', 'B 소멸 3회')
+        c.eq(txt(page, '#realPerB'), '₩80,000', 'B 진짜 회당가 ₩80,000')
+        c.eq(txt(page, '#badgeTextA'), '더 저렴 · 회당 ₩50,000 절약', 'A 승 · 50,000 절약')
+
+        # B 만료가 시작일보다 이전(2026-12-01) → 가능일 0 → 계산 불가 & A는 '더 저렴'만
+        set_pass(page, 'B', expiry='2026-12-01')
+        c.eq(txt(page, '#usableB'), '0회', 'B 시작일 이전 만료 → 0회')
+        c.eq(txt(page, '#wastedB'), '6회', 'B 소멸 6회')
+        c.eq(txt(page, '#realPerB'), '계산 불가', 'B 계산 불가')
+        c.eq(txt(page, '#badgeTextA'), '더 저렴', '상대 계산 불가 시 A 배지는 더 저렴만')
+        c.ok(page.locator('#badgeA').is_visible() and page.locator('#badgeB').is_hidden(), 'A 배지만 노출')
+        no_nan_check(c, page, '개별 만료일')
+
+        # 만료일 모두 비우면 공통 종료일(14일) 사용: A 10회(30,000) vs B 6회(40,000)
+        set_pass(page, 'A', expiry='')
+        set_pass(page, 'B', expiry='')
+        c.eq(txt(page, '#usableA'), '10회', '만료일 비움 → A 10회 사용')
+        c.eq(txt(page, '#usableB'), '6회', '만료일 비움 → B 6회 사용')
+        c.eq(txt(page, '#realPerA'), '₩30,000', 'A 30,000')
+        c.eq(txt(page, '#realPerB'), '₩40,000', 'B 40,000')
+        c.eq(txt(page, '#badgeTextA'), '더 저렴 · 회당 ₩10,000 절약', 'A 승 · 10,000 절약')
+        c.eq(errs, [], '개별 만료일 테스트 콘솔 오류 0')
+    finally:
+        safe_close(ctx)
+
+
+def t06_tie_and_edges(browser, c: Checks):
+    """동률 배지, 한쪽만 계산 불가, 빈 가격·0회 등 무효 입력, 음수/소수 입력 정리."""
+    ctx, page, errs = open_page(browser)
+    try:
+        set_dates(page, '2026-12-22', '2026-12-27')  # 6일
+        # 동률: A·B 모두 300,000원 / 10회 → 6일 가능 → 50,000원/회 동일
+        set_pass(page, 'A', price=300000, count=10)
+        set_pass(page, 'B', price=300000, count=10)
+        c.eq(txt(page, '#realPerA'), '₩50,000', '동률 A 50,000')
+        c.eq(txt(page, '#realPerB'), '₩50,000', '동률 B 50,000')
+        c.eq(txt(page, '#badgeTextA'), '동률', 'A 동률 배지')
+        c.eq(txt(page, '#badgeTextB'), '동률', 'B 동률 배지')
+        c.ok(page.locator('#badgeA').is_visible() and page.locator('#badgeB').is_visible(), '동률 양쪽 배지 노출')
+        c.contains('is-tie', attr(page, '#badgeA', 'class') or '', 'A 배지 is-tie')
+        c.contains('is-tie', attr(page, '#badgeB', 'class') or '', 'B 배지 is-tie')
+        c.not_contains('is-winner', attr(page, '#cardA', 'class') or '', '동률 A 강조 없음')
+        c.not_contains('is-winner', attr(page, '#cardB', 'class') or '', '동률 B 강조 없음')
+
+        # 한쪽 가격 비움 → A 계산 불가, B '더 저렴'(단독)
+        page.locator('#priceA').fill('')
+        page.wait_for_timeout(40)
+        c.eq(txt(page, '#listPerA'), '—', '가격 비움 → 표시 회당가 —')
+        c.eq(txt(page, '#realPerA'), '계산 불가', '가격 비움 → 계산 불가')
+        c.eq(txt(page, '#usableA'), '6회', '가격이 비어도 실제 사용 6회는 계산')
+        c.eq(txt(page, '#badgeTextB'), '더 저렴', 'B 단독 더 저렴(상대 계산 불가)')
+        c.ok(page.locator('#badgeA').is_hidden(), 'A 배지 숨김')
+        no_nan_check(c, page, '가격 비움')
+
+        # 0회 입력 → 계산 불가·—, NaN 없음
+        set_pass(page, 'A', price=300000, count=0)
+        c.eq(txt(page, '#usableA'), '—', '포함 횟수 0 → 실제 사용 —')
+        c.eq(txt(page, '#wastedA'), '—', '포함 횟수 0 → 버려지는 횟수 —')
+        c.eq(txt(page, '#listPerA'), '—', '포함 횟수 0 → 표시 회당가 —')
+        c.eq(txt(page, '#realPerA'), '계산 불가', '포함 횟수 0 → 계산 불가')
+        no_nan_check(c, page, '0회')
+
+        # 음수 입력 → 숫자만 남김 (-500 → 500), 소수점(12.5 → 125)
+        set_pass(page, 'A', count=10)
+        page.locator('#priceA').fill('-500')
+        page.wait_for_timeout(40)
+        c.eq(pstate(page)['passes']['A']['price'], '500', '음수 -500 → 500으로 정리')
+        page.locator('#priceA').fill('12.5')
+        page.wait_for_timeout(40)
+        c.eq(pstate(page)['passes']['A']['price'], '125', '소수 12.5 → 125로 정리')
+        c.eq(txt(page, '#realPerA'), '₩21', '125 ÷ 6 = 20.83 → ₩21')
+        no_nan_check(c, page, '이상 입력')
+
+        # count에 문자/공백은 들어가지 않음(number input), 빈 값 → —
+        page.locator('#countA').fill('')
+        page.wait_for_timeout(40)
+        c.eq(txt(page, '#usableA'), '—', '빈 포함 횟수 → —')
+        c.eq(txt(page, '#realPerA'), '계산 불가', '빈 포함 횟수 → 계산 불가')
+
+        # 무효 입력이어도 새로고침/URL 복원이 죽지 않음
+        url = page.evaluate('window.PassCalc.getShareUrl()')
+        ctx2 = browser.new_context(viewport={'width': 1280, 'height': 1000}, locale='ko-KR', timezone_id='Asia/Seoul', service_workers='block')
+        p2 = ctx2.new_page()
+        try:
+            p2.goto(url, wait_until='load')
+            p2.wait_for_selector('html.ready', timeout=10000)
+            c.eq(txt(p2, '#realPerA'), '계산 불가', '빈 count URL 복원 시에도 계산 불가')
+            c.eq(p2.locator('#countA').input_value(), '', '빈 count 입력값 유지')
+            no_nan_check(c, p2, '빈 값 URL 복원')
+        finally:
+            ctx2.close()
+        c.eq(errs, [], '동률·무효 입력 테스트 콘솔 오류 0')
+    finally:
+        safe_close(ctx)
+
+
+def t07_url_copy_restore(browser, c: Checks):
+    """조건 링크 복사 → 클립보드 URL → 새 컨텍스트에서 재오픈 시 상태·UI 완전 복원."""
+    ctx, page, errs = open_page(browser)
+    try:
+        set_dates(page, '2026-12-21', '2027-01-03')
+        # 월(1) 화(2) 수(3) 목(4) 금(5) 토(6) 일(7) → 수·일 끄기
+        page.locator('.weekday-btn[data-wd="3"]').click()
+        page.locator('.weekday-btn[data-wd="7"]').click()
+        page.locator('#weeklyCap').fill('2')
+        page.wait_for_timeout(40)
+        # 제외일: 2026-12-25(금), 2026-12-31(목) — 둘 다 가능 요일
+        click_cal(page, '2026-12-25')
+        click_cal(page, '2026-12-31')
+        set_pass(page, 'A', name='헬스 10회', price=350000, count=10, expiry='2026-12-31')
+        set_pass(page, 'B', name='헬스 6회', price=210000, count=6, expiry='')
+        page.wait_for_timeout(60)
+
+        st1 = pstate(page)
+        ui1 = {
+            'avail': txt(page, '.avail-main'),
+            'excl': txt(page, '#exclCount'),
+            'rA': txt(page, '#realPerA'), 'rB': txt(page, '#realPerB'),
+            'wA': txt(page, '#wastedA'), 'wB': txt(page, '#wastedB'),
+            'uA': txt(page, '#usableA'), 'uB': txt(page, '#usableB'),
+            'bA': txt(page, '#badgeTextA'), 'bB': txt(page, '#badgeTextB'),
+            'bAv': page.locator('#badgeA').is_visible(), 'bBv': page.locator('#badgeB').is_visible(),
+        }
+        c.eq(st1['excluded'], ['2026-12-25', '2026-12-31'], '제외일 2개 정렬 상태')
+        c.eq(st1['weekdays'], [True, True, False, True, True, True, False], '요일 상태 월화목금토')
+        c.eq(st1['cap'], 2, '주당 제한 2 상태')
+
+        # 복사 버튼
+        page.locator('#copyLinkBtn').click()
+        page.wait_for_function("document.querySelector('#copyLabel').textContent === '복사됨'", timeout=4000)
+        c.eq(txt(page, '#copyLabel'), '복사됨', '복사 버튼 라벨 복사됨')
+        c.contains('is-copied', attr(page, '#copyLinkBtn', 'class') or '', '복사 버튼 강조 클래스')
+        clip = page.evaluate('navigator.clipboard.readText()')
+        c.ok(isinstance(clip, str) and clip.startswith(BASE.split('?')[0]), f'클립보드 URL이 사이트 주소로 시작 ({clip[:60]!r})')
+        params = page.evaluate("(u) => { const p = new URL(u).searchParams; return {lang:p.get('lang'), cur:p.get('cur'), s:p.get('s'), e:p.get('e'), wd:p.get('wd'), cap:p.get('cap'), x:p.get('x'), an:p.get('an'), ap:p.get('ap'), ac:p.get('ac'), ae:p.get('ae'), bn:p.get('bn'), bp:p.get('bp'), bc:p.get('bc'), be:p.get('be')}; }", clip)
+        c.eq(params['s'], '2026-12-21', 'URL s')
+        c.eq(params['e'], '2027-01-03', 'URL e')
+        c.eq(params['wd'], '12456', 'URL wd = 월화목금토 (12456)')
+        c.eq(params['cap'], '2', 'URL cap=2')
+        c.eq(params['x'], '2026-12-25,2026-12-31', 'URL x 두 제외일')
+        c.eq(params['an'], '헬스 10회', 'URL an 한글 이름 인코딩/디코딩')
+        c.eq(params['ap'], '350000', 'URL ap')
+        c.eq(params['ac'], '10', 'URL ac')
+        c.eq(params['ae'], '2026-12-31', 'URL ae')
+        c.eq(params['bn'], '헬스 6회', 'URL bn')
+        c.eq(params['bp'], '210000', 'URL bp')
+        c.eq(params['bc'], '6', 'URL bc')
+        c.eq(params['be'], '', 'URL be 빈 값')
+        c.eq(params['lang'], 'ko', 'URL lang')
+        c.eq(params['cur'], 'KRW', 'URL cur')
+
+        # 1.6초 후 라벨 복귀
+        page.wait_for_function("document.querySelector('#copyLabel').textContent === '조건 링크 복사'", timeout=4000)
+        c.eq(txt(page, '#copyLabel'), '조건 링크 복사', '1.6초 후 라벨 원복')
+
+        # 새 컨텍스트에서 클립보드 URL 재오픈
+        ctx2, page2, errs2 = open_page(browser, url=clip)
+        try:
+            st2 = pstate(page2)
+            c.eq(st2['lang'], st1['lang'], '복원 언어')
+            c.eq(st2['currency'], st1['currency'], '복원 통화')
+            c.eq(st2['start'], st1['start'], '복원 시작일')
+            c.eq(st2['end'], st1['end'], '복원 종료일')
+            c.eq(st2['weekdays'], st1['weekdays'], '복원 요일')
+            c.eq(st2['cap'], st1['cap'], '복원 주당 제한')
+            c.eq(st2['excluded'], st1['excluded'], '복원 제외일')
+            c.eq(st2['passes'], st1['passes'], '복원 A/B 입력값 전체')
+            c.eq(st2['viewMonth'], st1['viewMonth'], '복원 달력 월')
+            ui2 = {
+                'avail': txt(page2, '.avail-main'), 'excl': txt(page2, '#exclCount'),
+                'rA': txt(page2, '#realPerA'), 'rB': txt(page2, '#realPerB'),
+                'wA': txt(page2, '#wastedA'), 'wB': txt(page2, '#wastedB'),
+                'uA': txt(page2, '#usableA'), 'uB': txt(page2, '#usableB'),
+                'bA': txt(page2, '#badgeTextA'), 'bB': txt(page2, '#badgeTextB'),
+                'bAv': page2.locator('#badgeA').is_visible(), 'bBv': page2.locator('#badgeB').is_visible(),
+            }
+            c.eq(ui2, ui1, '복원 후 UI 계산 결과 동일')
+            c.eq(page2.locator('#startDate').input_value(), '2026-12-21', '복원 시작일 입력값')
+            c.eq(page2.locator('#endDate').input_value(), '2027-01-03', '복원 종료일 입력값')
+            c.eq(page2.locator('#weeklyCap').input_value(), '2', '복원 주당 제한 입력값')
+            c.eq(page2.locator('#nameA').input_value(), '헬스 10회', '복원 A 이름 입력값')
+            c.eq(page2.locator('#priceB').input_value(), '210000', '복원 B 가격 입력값')
+            c.eq(page2.locator('#expiryA').input_value(), '2026-12-31', '복원 A 만료일 입력값')
+            c.eq(page2.locator('#expiryB').input_value(), '', '복원 B 만료일 빈 값')
+            c.eq(page2.locator('.cal-day.ex').count(), 2, '복원 제외 셀 2개 스타일')
+            c.contains('ex', attr(page2, '.cal-day[data-date="2026-12-25"]', 'class') or '', '복원 12/25 제외 셀')
+            c.contains('ex', attr(page2, '.cal-day[data-date="2026-12-31"]', 'class') or '', '복원 12/31 제외 셀')
+            c.eq(attr(page2, '.weekday-btn[data-wd="3"]', 'aria-pressed'), 'false', '복원 수요일 꺼짐')
+            c.eq(attr(page2, '.weekday-btn[data-wd="7"]', 'aria-pressed'), 'false', '복원 일요일 꺼짐')
+            c.eq(attr(page2, '.weekday-btn[data-wd="2"]', 'aria-pressed'), 'true', '복원 화요일 켜짐')
+            c.eq(attr(page2, '.preset-btn[data-preset="pt"]', 'aria-pressed'), 'false', '직접 수정한 상태는 프리셋 비활성')
+            c.eq(errs2, [], '복원 페이지 콘솔 오류 0')
+        finally:
+            safe_close(ctx2)
+        c.eq(errs, [], 'URL 복사 테스트 콘솔 오류 0')
+    finally:
+        safe_close(ctx)
+
+
+def t08_i18n_language_currency(browser, c: Checks):
+    """KO → EN → JA 전환: UI·통화·프리셋 이름, localStorage·재로드, 브라우저 언어 자동 감지,
+    수동 통화 변경, 직접 입력값 형식만 변경, 금지 문구(AI 티·v1·json·NaN) 비노출."""
+    ctx, page, errs = open_page(browser)
+    try:
+        forbidden_ko = r'(여기에|눌러|클릭하|자동으로 계산|할 수 있어요|해 보세요|입력하면)'
+        forbidden_any = r'(?i)(\bv1\b|json|NaN|Infinity|undefined|prices\.json)'
+        forbidden_en = r'(?i)\b(click here|tap here|just enter|automatically calculate|it\'s easy)\b'
+
+        # KO 기본
+        c.eq(page.evaluate('document.documentElement.lang'), 'ko', '초기 html lang=ko')
+        c.eq(txt(page, '#scheduleTitle'), '일정', 'KO 일정 라벨')
+        c.eq(txt(page, '#realPerA'), '₩50,000', 'KO A ₩50,000')
+        body_ko = body_text(page)
+        c.ok(re.search(forbidden_ko, body_ko) is None, f'KO AI 티 문구 없음 — {re.search(forbidden_ko, body_ko)}')
+        c.ok(re.search(forbidden_any, body_ko) is None, f'KO v1/json/NaN 등 없음 — {re.search(forbidden_any, body_ko)}')
+
+        # EN
+        page.locator('.lang-btn[data-lang="en"]').click()
+        wait_lang(page, 'en')
+        c.eq(txt(page, '#scheduleTitle'), 'Schedule', 'EN 일정 라벨')
+        c.eq(txt(page, '.avail-main'), 'Available 6 days', 'EN 가능 6일')
+        c.eq(txt(page, '#usableA'), '6 sessions', 'EN 실제 사용 6 sessions')
+        c.eq(txt(page, '#wastedA'), '4 sessions', 'EN 버려지는 횟수 4 sessions')
+        c.eq(txt(page, '#listPerA'), '$24', 'EN A 표시 회당가 $24')
+        c.eq(txt(page, '#realPerA'), '$40', 'EN A 진짜 회당가 $40')
+        c.eq(txt(page, '#realPerB'), '$30', 'EN B 진짜 회당가 $30')
+        c.eq(txt(page, '#badgeTextB'), 'Cheaper · save $10 per visit', 'EN 승자 배지')
+        c.eq(page.locator('#nameA').input_value(), '10-session pass', 'EN 프리셋 A 이름')
+        c.eq(page.locator('#nameB').input_value(), '6-session pass', 'EN 프리셋 B 이름')
+        c.eq(txt(page, '#calMonthLabel'), 'December 2026', 'EN 월 라벨')
+        c.eq(page.locator('.cur-btn[data-cur="USD"]').get_attribute('class').find('is-active') >= 0, True, 'EN 통화 USD 활성')
+        c.eq(norm(page.locator('.cur-prefix').first.inner_text()), '$', 'EN 가격 접두 심볼 $')
+        c.eq(page.locator('.preset-btn[data-preset="pilates"]').inner_text(), 'Pilates', 'EN 프리셋 라벨 Pilates')
+        c.eq(page.evaluate('localStorage.getItem("passcalc.lang")'), 'en', 'localStorage lang=en')
+        url_en = page.evaluate('location.href')
+        c.contains('lang=en', url_en, 'URL lang=en')
+        c.contains('cur=USD', url_en, 'URL cur=USD')
+        body_en = body_text(page)
+        c.ok(re.search(forbidden_any, body_en) is None, f'EN v1/json/NaN 등 없음 — {re.search(forbidden_any, body_en)}')
+        c.ok(re.search(forbidden_en, body_en) is None, f'EN 튜토리얼 문구 없음 — {re.search(forbidden_en, body_en)}')
+
+        # JA
+        page.locator('.lang-btn[data-lang="ja"]').click()
+        wait_lang(page, 'ja')
+        c.eq(page.evaluate('document.title'), '回数券 A vs B — 実際の1回あたり料金・カレンダー比較', 'JA 문서 제목')
+        c.eq(txt(page, '#scheduleTitle'), '日程', 'JA 일정 라벨')
+        c.eq(txt(page, '.avail-main'), '可能 6日', 'JA 가능 6일')
+        c.eq(txt(page, '#usableA'), '6回', 'JA 실제 사용 6回')
+        c.eq(txt(page, '#listPerA'), '¥3,000', 'JA A 표시 회당가 ¥3,000')
+        c.eq(txt(page, '#realPerA'), '¥5,000', 'JA A 진짜 회당가 ¥5,000')
+        c.eq(txt(page, '#realPerB'), '¥4,000', 'JA B 진짜 회당가 ¥4,000')
+        c.eq(txt(page, '#badgeTextB'), 'お得 · 1回あたり¥1,000節約', 'JA 승자 배지')
+        c.eq(page.locator('#nameA').input_value(), '10回券', 'JA 프리셋 A 이름')
+        c.eq(txt(page, '#calMonthLabel'), '2026年12月', 'JA 월 라벨')
+        c.eq(norm(page.locator('.cur-prefix').first.inner_text()), '¥', 'JA 가격 접두 심볼 ¥ (반각)')
+        c.eq(page.locator('.cur-btn[data-cur="JPY"]').get_attribute('class').find('is-active') >= 0, True, 'JA 통화 JPY 활성')
+        url_ja = page.evaluate('location.href')
+        c.contains('lang=ja', url_ja, 'URL lang=ja')
+        c.contains('cur=JPY', url_ja, 'URL cur=JPY')
+        body_ja = body_text(page)
+        c.ok(re.search(forbidden_any, body_ja) is None, f'JA v1/json/NaN 등 없음 — {re.search(forbidden_any, body_ja)}')
+        c.ok(re.search(r'(ここに入力|クリックして|タップして)', body_ja) is None, 'JA 튜토리얼 문구 없음')
+        c.eq(page.evaluate('localStorage.getItem("passcalc.lang")'), 'ja', 'localStorage lang=ja')
+
+        # 새로고침 후 JA 유지
+        page.reload(wait_until='load')
+        page.wait_for_selector('html.ready', timeout=10000)
+        page.wait_for_timeout(60)
+        c.eq(page.evaluate('document.documentElement.lang'), 'ja', '재로드 후 JA 유지')
+        c.eq(txt(page, '#realPerA'), '¥5,000', '재로드 후 JA 통화 유지 ¥5,000')
+
+        # 수동 통화 변경: JA 화면에서 ₩ 클릭 (프리셋 활성 상태 → KRW 예시값으로 교체, 언어는 JA 유지)
+        page.locator('.cur-btn[data-cur="KRW"]').click()
+        page.wait_for_timeout(50)
+        st = pstate(page)
+        c.eq(st['lang'], 'ja', '통화만 바꿔도 언어 JA 유지')
+        c.eq(st['currency'], 'KRW', '수동 통화 KRW')
+        c.eq(st['currencyAuto'], False, '수동 통화는 currencyAuto=false')
+        c.eq(txt(page, '#realPerA'), '₩50,000', 'JA+KRW A ₩50,000')
+        c.eq(txt(page, '#realPerB'), '₩40,000', 'JA+KRW B ₩40,000')
+        c.eq(txt(page, '#badgeTextB'), 'お得 · 1回あたり₩10,000節約', 'JA 문구 + KRW 기호')
+        c.contains('cur=KRW', page.evaluate('location.href'), 'URL cur=KRW')
+        # 이 상태에서 EN 클릭 → 수동 통화라 KRW 유지
+        page.locator('.lang-btn[data-lang="en"]').click()
+        wait_lang(page, 'en')
+        st = pstate(page)
+        c.eq(st['currency'], 'KRW', '수동 통화는 언어 전환에도 유지(KRW)')
+        c.eq(txt(page, '#realPerA'), '₩50,000', 'EN+KRW A ₩50,000')
+        c.eq(txt(page, '#badgeTextB'), 'Cheaper · save ₩10,000 per visit', 'EN 문구 + KRW 기호')
+        # 직접 입력값은 통화 형식만 바뀜(환산 없음)
+        page.locator('#priceA').fill('350000')
+        page.wait_for_timeout(40)
+        page.locator('.cur-btn[data-cur="USD"]').click()
+        page.wait_for_timeout(50)
+        st = pstate(page)
+        c.eq(st['passes']['A']['price'], '350000', '직접 입력값은 통화 변경에도 숫자 유지(환산 없음)')
+        c.eq(st['currency'], 'USD', '수동 USD')
+        c.eq(norm(page.locator('.cur-prefix').first.inner_text()), '$', 'USD 접두 심볼 $')
+        c.eq(txt(page, '#realPerA'), '$58,333.33', '350000 ÷ 6 → $58,333.33 (형식만 변경)')
+        c.eq(txt(page, '#wastedB'), '0 sessions', 'EN 0 sessions')
+        no_nan_check(c, page, 'EN+USD')
+        c.eq(errs, [], '언어 전환 테스트 콘솔 오류 0')
+
+        # 브라우저 언어 자동 감지 (localStorage 없는 새 컨텍스트)
+        for loc, lang, cur_sym, rA in [('ja-JP', 'ja', '¥', '¥5,000'), ('en-US', 'en', '$', '$40')]:
+            ctx2, p2, errs2 = open_page(browser, locale=loc)
+            try:
+                c.eq(p2.evaluate('document.documentElement.lang'), lang, f'브라우저 언어 {loc} 자동 감지 → {lang}')
+                c.eq(pstate(p2)['currency'], 'JPY' if lang == 'ja' else 'USD', f'{lang} 기본 통화 매핑')
+                c.eq(norm(p2.locator('.cur-prefix').first.inner_text()), cur_sym, f'{lang} 기본 통화 기호 {cur_sym}')
+                c.eq(txt(p2, '#realPerA'), rA, f'{lang} 기본 진짜 회당가 {rA}')
+                c.eq(p2.evaluate('localStorage.getItem("passcalc.lang")'), None, f'{lang} 자동 감지는 localStorage에 쓰지 않음')
+                c.eq(errs2, [], f'{loc} 자동 감지 콘솔 오류 0')
+            finally:
+                safe_close(ctx2)
+    finally:
+        safe_close(ctx)
+
+
+def t09_presets(browser, c: Checks):
+    """종목별 원클릭 프리셋 5종: 이름·가격·횟수만 채우고 일정·만료일 유지, 수정 시 활성 해제, EN/USD 값."""
+    ctx, page, errs = open_page(browser)
+    try:
+        set_dates(page, '2026-12-22', '2026-12-27')  # 6일
+        c.eq(txt(page, '.avail-main'), '가능 6일', '프리셋 전 가능 6일')
+        expected = {
+            'pilates': ('필라테스 20회', '440000', '20', '필라테스 10회', '250000', '10'),
+            'swim': ('수영 10회', '150000', '10', '수영 5회', '85000', '5'),
+            'tutor': ('과외 10회', '400000', '10', '과외 4회', '200000', '4'),
+            'craft': ('공방 4회', '160000', '4', '공방 2회', '90000', '2'),
+            'pt': ('10회권', '300000', '10', '6회권', '240000', '6'),
+        }
+        for key, (nA, pA, cntA, nB, pB, cntB) in expected.items():
+            page.locator(f'.preset-btn[data-preset="{key}"]').click()
+            page.wait_for_timeout(40)
+            st = pstate(page)
+            c.eq(st['passes']['A']['name'], nA, f'{key} A 이름')
+            c.eq(st['passes']['A']['price'], pA, f'{key} A 가격')
+            c.eq(st['passes']['A']['count'], cntA, f'{key} A 포함 횟수')
+            c.eq(st['passes']['B']['name'], nB, f'{key} B 이름')
+            c.eq(st['passes']['B']['price'], pB, f'{key} B 가격')
+            c.eq(st['passes']['B']['count'], cntB, f'{key} B 포함 횟수')
+            c.eq(page.locator(f'#nameA').input_value(), nA, f'{key} A 이름 입력값')
+            c.eq(page.locator(f'#priceB').input_value(), pB, f'{key} B 가격 입력값')
+            c.eq(st['presetKey'], key, f'{key} 활성 프리셋')
+            c.eq(attr(page, f'.preset-btn[data-preset="{key}"]', 'aria-pressed'), 'true', f'{key} aria-pressed=true')
+            c.eq(page.locator('.preset-btn[aria-pressed="true"]').count(), 1, f'{key} 활성 칩 1개만')
+            c.eq(txt(page, '.avail-main'), '가능 6일', f'{key} 클릭이 일정·제외일을 바꾸지 않음')
+            c.eq(page.locator('#expiryA').input_value(), '', f'{key} 클릭 전 빈 만료일은 그대로 빈 값')
+            pa = page.evaluate("window.PassCalc.computePass('A')")
+            pb = page.evaluate("window.PassCalc.computePass('B')")
+            c.ok(pa['calcOk'] and pb['calcOk'], f'{key} 계산 가능')
+            c.ok(pa['usable'] == min(int(cntA), 6) and pb['usable'] == min(int(cntB), 6), f'{key} 실제 사용 = min(포함, 6)')
+            # 배지 텍스트가 현재 선택된 프리셋 기준으로 갱신되는지 (승자 쪽 배지 존재)
+            c.ok(page.locator('#badgeA').is_visible() or page.locator('#badgeB').is_visible(), f'{key} 승자 배지 노출')
+
+        # 만료일은 프리셋이 건드리지 않음: 설정해 둔 만료일 유지 → A는 3일만 가능
+        set_pass(page, 'A', expiry='2026-12-24')
+        page.locator('.preset-btn[data-preset="pilates"]').click()
+        page.wait_for_timeout(40)
+        c.eq(page.locator('#expiryA').input_value(), '2026-12-24', '프리셋 클릭이 설정된 만료일을 유지')
+        c.eq(txt(page, '#usableA'), '3회', '만료일 12/24 유지 시 A 실제 사용 3회')
+        c.eq(txt(page, '#wastedA'), '17회', '만료일 유지 시 A 소멸 17회')
+        c.eq(txt(page, '#realPerA'), '₩146,667', '440,000 ÷ 3 = ₩146,667')
+        set_pass(page, 'A', expiry='')
+        page.wait_for_timeout(40)
+
+        # 필라테스 계산 검증(만료일 비움, 6일): A 440,000/20 → 73,333.33, B 250,000/10 → 41,666.67
+        page.locator('.preset-btn[data-preset="pilates"]').click()
+        page.wait_for_timeout(40)
+        c.eq(txt(page, '#usableA'), '6회', '필라테스 A 6회 사용')
+        c.eq(txt(page, '#wastedA'), '14회', '필라테스 A 14회 소멸')
+        c.eq(txt(page, '#realPerA'), '₩73,333', '필라테스 A 진짜 회당가 ₩73,333')
+        c.eq(txt(page, '#realPerB'), '₩41,667', '필라테스 B 진짜 회당가 ₩41,667')
+        c.eq(txt(page, '#badgeTextB'), '더 저렴 · 회당 ₩31,667 절약', '필라테스 B 승 · 31,667 절약')
+
+        # 직접 수정 시 프리셋 활성 해제
+        page.locator('#priceA').fill('450000')
+        page.wait_for_timeout(40)
+        c.eq(pstate(page)['presetKey'], None, '값 직접 수정 시 presetKey null')
+        c.eq(page.locator('.preset-btn[aria-pressed="true"]').count(), 0, '활성 프리셋 칩 없음')
+
+        # EN(USD)에서 프리셋 값이 USD 기준으로 채워짐
+        page.locator('.lang-btn[data-lang="en"]').click()
+        wait_lang(page, 'en')
+        page.locator('.preset-btn[data-preset="swim"]').click()
+        page.wait_for_timeout(40)
+        st = pstate(page)
+        c.eq(st['currency'], 'USD', 'EN 통화 USD')
+        c.eq(st['passes']['A']['name'], 'Swim 10-pass', 'EN 수영 프리셋 A 이름')
+        c.eq(st['passes']['A']['price'], '120', 'EN 수영 프리셋 A 가격 $120')
+        c.eq(st['passes']['B']['price'], '70', 'EN 수영 프리셋 B 가격 $70')
+        c.eq(txt(page, '#realPerA'), '$20', 'EN 수영 A 6일 사용 → 120 ÷ 6 = $20')
+        c.eq(txt(page, '#realPerB'), '$14', 'EN 수영 B 5회 모두 사용 → 70 ÷ 5 = $14')
+        c.eq(txt(page, '#usableB'), '5 sessions', 'EN 수영 B 실제 사용 5 sessions')
+        c.eq(txt(page, '#badgeTextB'), 'Cheaper · save $6 per visit', 'EN 수영 B 승 · $6 절약')
+        c.eq(errs, [], '프리셋 테스트 콘솔 오류 0')
+    finally:
+        safe_close(ctx)
+
+
+def t10_footer_and_dialogs(browser, c: Checks):
+    """푸터 면책 2줄 · 개인정보처리방침/이용약관/문의 다이얼로그 · EN 번역."""
+    ctx, page, errs = open_page(browser)
+    try:
+        body = body_text(page)
+        c.contains('단순 참고용 계산입니다. 환불·보강·홀딩 권리는 각 업체 계약서를 기준으로 합니다.', body, '푸터 면책 1 문구')
+        c.contains('비공식 독립 도구 · 입력값은 서버로 전송되지 않습니다.', body, '푸터 면책 2 문구')
+        c.eq(page.locator('.disclaimer').count(), 2, '푸터 면책 2줄')
+        for dlg_id, link_text, title_expected in [
+            ('dlgPrivacy', '개인정보처리방침', '개인정보처리방침'),
+            ('dlgTerms', '이용약관', '이용약관'),
+            ('dlgContact', '문의', '문의'),
+        ]:
+            page.locator(f'[data-dialog="{dlg_id}"]').click()
+            page.wait_for_timeout(60)
+            c.ok(page.locator(f'#{dlg_id}').evaluate('el => el.open && el.matches(":modal")'), f'{dlg_id} 모달 열림')
+            c.eq(txt(page, f'#{dlg_id} .dialog-title'), title_expected, f'{dlg_id} 제목')
+            paras = page.locator(f'#{dlg_id} .dialog-body p').all_inner_texts()
+            c.ok(len(paras) >= 1 and all(len(p.strip()) > 10 for p in paras), f'{dlg_id} 본문 문단 존재')
+            if dlg_id == 'dlgPrivacy':
+                c.ok(any('서버로 전송' in p for p in paras), '개인정보처리방침: 서버 전송 없음 안내')
+            if dlg_id == 'dlgContact':
+                href = page.locator(f'#{dlg_id} .dialog-body a').get_attribute('href')
+                c.eq(href, 'https://github.com/supanu-a/pass-calendar/issues', '문의 다이얼로그 GitHub Issues 링크')
+            page.locator(f'#{dlg_id} [data-close]').click()
+            page.wait_for_timeout(60)
+            c.ok(not page.locator(f'#{dlg_id}').evaluate('el => el.open'), f'{dlg_id} 닫기 버튼으로 닫힘')
+
+        # ESC 닫기
+        page.locator('[data-dialog="dlgTerms"]').click()
+        page.wait_for_timeout(50)
+        page.keyboard.press('Escape')
+        page.wait_for_timeout(60)
+        c.ok(not page.locator('#dlgTerms').evaluate('el => el.open'), 'ESC로 다이얼로그 닫힘')
+
+        # EN 번역
+        page.locator('.lang-btn[data-lang="en"]').click()
+        wait_lang(page, 'en')
+        body_en = body_text(page)
+        c.contains('For reference only. Refund, make-up, and hold rights follow each provider\'s contract.', body_en, 'EN 면책 1')
+        c.contains('Unofficial independent tool · Nothing you enter is sent to a server.', body_en, 'EN 면책 2')
+        page.locator('[data-dialog="dlgPrivacy"]').click()
+        page.wait_for_timeout(60)
+        c.eq(txt(page, '#dlgPrivacy .dialog-title'), 'Privacy policy', 'EN 개인정보 제목')
+        c.ok(any('browser' in p for p in page.locator('#dlgPrivacy .dialog-body p').all_inner_texts()), 'EN 개인정보 본문')
+        page.locator('#dlgPrivacy [data-close]').click()
+        c.eq(errs, [], '푸터·다이얼로그 테스트 콘솔 오류 0')
+    finally:
+        safe_close(ctx)
+
+
+def t11_pwa_static(browser, c: Checks):
+    """PWA(매니페스트·아이콘·서비스 워커 캐시) · hreflang/canonical/OG 메타 · _headers · README."""
+    # --- manifest & icons over HTTP
+    status, raw, _ = http_get(BASE + 'manifest.json')
+    c.eq(status, 200, 'manifest.json HTTP 200')
+    man = json.loads(raw.decode('utf-8'))
+    c.contains('횟수권', man.get('name', ''), 'manifest name')
+    c.eq(man.get('short_name'), '횟수권 A vs B', 'manifest short_name')
+    c.eq(man.get('start_url'), './', 'manifest start_url 상대경로')
+    c.eq(man.get('scope'), './', 'manifest scope 상대경로')
+    c.eq(man.get('display'), 'standalone', 'manifest display standalone')
+    c.eq(man.get('theme_color'), '#059669', 'manifest theme_color')
+    c.eq(man.get('background_color'), '#f5f7fa', 'manifest background_color')
+    icon_srcs = [i.get('src') for i in man.get('icons', [])]
+    c.ok('icons/icon-192.png' in icon_srcs and 'icons/icon-512.png' in icon_srcs, 'manifest 아이콘 192·512 등록')
+    c.ok(any(i.get('purpose') == 'maskable' for i in man.get('icons', [])), 'manifest maskable 아이콘')
+
+    expect_sizes = {
+        'icons/icon-192.png': (192, 192), 'icons/icon-512.png': (512, 512),
+        'icons/apple-touch-icon.png': (180, 180),
+        'icons/icon-maskable-192.png': (192, 192), 'icons/icon-maskable-512.png': (512, 512),
+    }
+    for rel, (w, h) in expect_sizes.items():
+        st, data, _ = http_get(BASE + rel)
+        ok_png = data[:8] == b'\x89PNG\r\n\x1a\n'
+        c.ok(st == 200 and ok_png, f'{rel} HTTP 200 PNG')
+        if ok_png:
+            pw, ph = struct.unpack('>II', data[16:24])
+            c.eq((pw, ph), (w, h), f'{rel} 크기 {w}×{h}')
+    st, data, _ = http_get(BASE + 'icons/favicon.svg')
+    c.ok(st == 200 and b'<svg' in data, 'favicon.svg HTTP 200')
+
+    # --- 서비스 워커가 실제 등록되고 앱 셸을 사전 캐시하는지 (SW 허용 컨텍스트)
+    ctx, page, errs = open_page(browser, block_sw=False)
+    try:
+        c.eq(page.locator('link[rel="manifest"]').get_attribute('href'), './manifest.json', 'HTML manifest 링크')
+        c.eq(page.locator('link[rel="apple-touch-icon"]').get_attribute('href'), './icons/apple-touch-icon.png', 'HTML apple-touch-icon 링크')
+        sw_info = page.evaluate("""() => navigator.serviceWorker.ready.then((reg) => ({
+            scope: reg.scope, active: !!(reg.active && reg.active.state === 'activated')
+        }))""")
+        c.eq(sw_info['scope'], BASE, '서비스 워커 scope = 사이트 루트')
+        c.ok(sw_info['active'], '서비스 워커 activated')
+        cache_info = page.evaluate("""async () => {
+            const keys = await caches.keys();
+            const c = await caches.open('pass-calendar-v1');
+            const reqs = await c.keys();
+            return { keys, paths: reqs.map((r) => new URL(r.url).pathname).sort() };
+        }""")
+        c.ok('pass-calendar-v1' in cache_info['keys'], '캐시 pass-calendar-v1 생성')
+        for need in ['/index.html', '/styles.css', '/app.js', '/i18n/ko.json', '/i18n/en.json', '/i18n/ja.json',
+                     '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png']:
+            c.ok(need in cache_info['paths'], f'앱 셸 사전 캐시: {need}')
+
+        # hreflang · canonical · 메타
+        alts = page.eval_on_selector_all('link[rel="alternate"][hreflang]', 'els => els.map(e => [e.hreflang, e.href])')
+        alt_map = {k: v for k, v in alts}
+        for l in ('ko', 'en', 'ja'):
+            c.eq(alt_map.get(l), PUBLIC_BASE + '?lang=' + l, f'hreflang {l}')
+        c.eq(alt_map.get('x-default'), PUBLIC_BASE, 'hreflang x-default')
+        c.eq(page.locator('link[rel="canonical"]').get_attribute('href'), PUBLIC_BASE, 'canonical URL')
+        c.eq(page.locator('meta[name="theme-color"]').get_attribute('content'), '#059669', 'theme-color 메타')
+        c.eq(page.locator('meta[name="viewport"]').get_attribute('content').find('width=device-width') >= 0, True, 'viewport 메타')
+        c.ok(page.title().startswith('횟수권 A vs B'), f'문서 제목 계약 ({page.title()!r})')
+        c.ok(len(page.locator('meta[name="description"]').get_attribute('content') or '') > 30, 'meta description 존재')
+        c.eq(page.locator('meta[property="og:title"]').get_attribute('content'), '횟수권 A vs B — 실제 회당가·달력 비교기', 'og:title')
+
+        # SW 등록 오류 없음
+        c.eq([e for e in errs if 'sw.js' in e.lower() or 'serviceworker' in e.lower()], [], '서비스 워커 등록 콘솔 오류 0')
+        c.eq(errs, [], 'PWA 페이지 콘솔 오류 0')
+    finally:
+        safe_close(ctx)
+
+    # --- 정적 파일 계약
+    headers_txt = (SITE_DIR / '_headers').read_text(encoding='utf-8')
+    for head in ('X-Content-Type-Options: nosniff', 'X-Frame-Options: DENY', 'Referrer-Policy:',
+                 'Permissions-Policy:', 'Cache-Control: no-cache, must-revalidate'):
+        c.contains(head, headers_txt, f'_headers: {head}')
+    c.contains('/sw.js', headers_txt, '_headers: sw.js 캐시 제어')
+    readme = (SITE_DIR / 'README.md').read_text(encoding='utf-8')
+    for kw in ('Cloudflare Pages', 'Connect to Git', 'Build command 비움', 'Output directory', 'gh-pages'):
+        c.contains(kw, readme, f'README: {kw}')
+    for f in ('index.html', 'styles.css', 'app.js', 'manifest.json', 'sw.js', '_headers', 'build_i18n.py',
+              'i18n/ko.json', 'i18n/en.json', 'i18n/ja.json'):
+        c.ok((SITE_DIR / f).is_file(), f'필수 파일 존재: {f}')
+
+    # i18n 키 구조 동일성 (ko 기준)
+    ko = json.loads((SITE_DIR / 'i18n' / 'ko.json').read_text(encoding='utf-8'))
+    for l in ('en', 'ja'):
+        d = json.loads((SITE_DIR / 'i18n' / f'{l}.json').read_text(encoding='utf-8'))
+        miss = sorted(set(ko.keys()) - set(d.keys()))
+        extra = sorted(set(d.keys()) - set(ko.keys()))
+        # 영어는 단수형(*One) 키 3개를 추가로 가진다 (1 sessions → 1 session 방지)
+        extra_unexpected = [k for k in extra if not (l == 'en' and k.endswith('One'))]
+        c.eq(miss, [], f'i18n {l} 누락 키 없음')
+        c.eq(extra_unexpected, [], f'i18n {l} 예상 밖 추가 키 없음')
+        if l == 'en':
+            c.eq(sorted(extra), ['pass.usableValueOne', 'pass.wastedValueOne', 'schedule.availValueOne'], 'i18n en 단수형 키 3개')
+        else:
+            c.eq(len(d), len(ko), f'i18n {l} 키 개수 일치 ({len(ko)})')
+
+
+def t12_build_i18n_script(browser, c: Checks):
+    """선택 스크립트 build_i18n.py: 임시 사본에서 /ko/ /en/ /ja/ 정적 페이지 생성·영어 자동 로드 확인."""
+    tmp = Path(tempfile.mkdtemp(prefix='pass-calendar-i18n-'))
+    srv2 = None
+    ctx = None
+    try:
+        site_copy = tmp / 'site'
+        shutil.copytree(SITE_DIR, site_copy, ignore=shutil.ignore_patterns('dist-i18n', 'last-run.json', '__pycache__'))
+        srv2, base2 = start_server(site_copy)
+        proc = subprocess.run(
+            [sys.executable, str(site_copy / 'build_i18n.py'), '--root', str(site_copy), '--out', str(site_copy), '--base-url', base2],
+            capture_output=True, text=True, timeout=60,
+        )
+        c.eq(proc.returncode, 0, f'build_i18n.py 종료 코드 0 (stdout={proc.stdout[-120:]!r}, stderr={proc.stderr[-200:]!r})')
+        for lang in ('ko', 'en', 'ja'):
+            f = site_copy / lang / 'index.html'
+            c.ok(f.is_file(), f'생성 파일 {lang}/index.html')
+            if f.is_file():
+                html_txt = f.read_text(encoding='utf-8')
+                c.contains(f'<html lang="{lang}"', html_txt, f'{lang}/index.html html lang')
+                c.contains('window.__PASS_BASE__ = "../"', html_txt, f'{lang}/index.html 상대 경로 base')
+                c.contains(f'window.__PASS_FORCE_LANG__ = "{lang}"', html_txt, f'{lang}/index.html 강제 언어')
+                c.contains('href="../styles.css"', html_txt, f'{lang}/index.html ../styles.css')
+                c.contains('src="../app.js"', html_txt, f'{lang}/index.html ../app.js')
+                c.contains(f'rel="canonical" href="{base2}{lang}/"', html_txt, f'{lang}/index.html canonical')
+
+        # /en/ 페이지를 ko-KR 브라우저로 열어도 영어로 시작하는지
+        kw = dict(viewport={'width': 1280, 'height': 1000}, locale='ko-KR', timezone_id='Asia/Seoul', service_workers='block')
+        ctx = browser.new_context(**kw)
+        page = ctx.new_page()
+        errs = []
+        page.on('console', lambda m: errs.append('console.' + m.type + ': ' + m.text) if m.type == 'error' else None)
+        page.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)))
+        page.goto(base2 + 'en/', wait_until='load')
+        page.wait_for_selector('html.ready', timeout=10000)
+        page.wait_for_timeout(100)
+        c.eq(page.evaluate('document.documentElement.lang'), 'en', '/en/ 정적 페이지 영어 시작')
+        c.eq(txt(page, '#scheduleTitle'), 'Schedule', '/en/ Schedule 라벨')
+        c.eq(txt(page, '#realPerA'), '$40', '/en/ USD $40')
+        c.eq(page.locator('link[rel="canonical"]').get_attribute('href'), base2 + 'en/', '/en/ canonical')
+        # 스타일시트 정상 로드 (그리드가 2컬럼인지)
+        cols = page.evaluate("getComputedStyle(document.querySelector('.pass-grid')).gridTemplateColumns.split(' ').length")
+        c.eq(cols, 2, '/en/ stylesheet 적용 (비교 카드 2컬럼)')
+        # 페이지 내 언어 전환도 동작
+        page.locator('.lang-btn[data-lang="ko"]').click()
+        wait_lang(page, 'ko')
+        c.eq(txt(page, '#scheduleTitle'), '일정', '/en/ 페이지에서 KO 전환 동작')
+        c.eq(errs, [], '/en/ 정적 페이지 콘솔 오류 0')
+    finally:
+        if ctx is not None:
+            safe_close(ctx)
+        if srv2 is not None:
+            srv2.shutdown()
+            srv2.server_close()
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def t13_layout_screenshots(browser, c: Checks):
+    """390px 모바일 / 1280px 데스크톱: 가로 스크롤 0, 레이아웃(스택/2컬럼), 터치 크기, 콘솔 오류 0, 스크린샷 4장."""
+    SHOT_DIR.mkdir(parents=True, exist_ok=True)
+
+    # ================= Desktop 1280 =================
+    ctx, page, errs = open_page(browser, width=1280, height=1000, dpr=1, locale='ko-KR')
+    try:
+        metrics = page.evaluate("""() => ({
+            sw: document.documentElement.scrollWidth, iw: window.innerWidth,
+            bw: document.body.scrollWidth, sh: document.documentElement.scrollHeight,
+        })""")
+        c.ok(metrics['sw'] <= metrics['iw'], f'데스크톱 1280 가로 스크롤 없음 (scrollWidth {metrics["sw"]} ≤ {metrics["iw"]})')
+        c.ok(metrics['bw'] <= metrics['iw'], f'데스크톱 1280 body 가로 넘침 없음 (body.scrollWidth {metrics["bw"]})')
+        c.ok(metrics['sh'] <= 1010, f'데스크톱 1280 전체 높이 1010px 이하 (실측 {metrics["sh"]})')
+
+        box_a = page.locator('#cardA').bounding_box()
+        box_b = page.locator('#cardB').bounding_box()
+        c.ok(abs(box_a['y'] - box_b['y']) <= 2, f'데스크톱 A/B 카드 나란히 (y {box_a["y"]:.1f} vs {box_b["y"]:.1f})')
+        c.ok(box_b['x'] > box_a['x'] + 300, '데스크톱 B 카드가 A 오른쪽')
+        cal_box = page.locator('#calendarPanel').bounding_box()
+        date_box = page.locator('#startDate').bounding_box()
+        c.ok(cal_box['x'] > date_box['x'] + 300, '데스크톱 달력이 입력 오른쪽 컬럼')
+        c.ok(cal_box['y'] < box_a['y'], '데스크톱 일정 카드가 비교 카드 위')
+        # 기준선 정렬: 가능일 박스 하단 ≈ 달력 범례 하단
+        avail_box = page.locator('#availBox').bounding_box()
+        legend_box = page.locator('.cal-legend').bounding_box()
+        c.ok(abs((avail_box['y'] + avail_box['height']) - (legend_box['y'] + legend_box['height'])) <= 24,
+             '데스크톱 가능일 박스와 달력 하단 정렬')
+
+        page.screenshot(path=str(SHOT_DIR / 'desktop-1280-top.png'))
+        c.ok((SHOT_DIR / 'desktop-1280-top.png').stat().st_size > 20000, 'desktop-1280-top.png 저장')
+
+        # EN
+        page.locator('.lang-btn[data-lang="en"]').click()
+        wait_lang(page, 'en')
+        sw_en = page.evaluate('[document.documentElement.scrollWidth, window.innerWidth, document.documentElement.scrollHeight]')
+        c.ok(sw_en[0] <= sw_en[1], f'데스크톱 1280 EN 가로 스크롤 없음 ({sw_en[0]} ≤ {sw_en[1]})')
+        c.eq(txt(page, '#scheduleTitle'), 'Schedule', '데스크톱 EN 라벨')
+        page.screenshot(path=str(SHOT_DIR / 'desktop-1280-en.png'))
+        c.ok((SHOT_DIR / 'desktop-1280-en.png').stat().st_size > 20000, 'desktop-1280-en.png 저장')
+        page.screenshot(path=str(SHOT_DIR / 'desktop-1280-en-full.png'), full_page=True)
+
+        # JA / KO overflow
+        page.locator('.lang-btn[data-lang="ja"]').click()
+        wait_lang(page, 'ja')
+        sw_ja = page.evaluate('[document.documentElement.scrollWidth, window.innerWidth]')
+        c.ok(sw_ja[0] <= sw_ja[1], f'데스크톱 1280 JA 가로 스크롤 없음 ({sw_ja[0]} ≤ {sw_ja[1]})')
+        page.screenshot(path=str(SHOT_DIR / 'desktop-1280-ja.png'))
+        page.locator('.lang-btn[data-lang="ko"]').click()
+        wait_lang(page, 'ko')
+        page.screenshot(path=str(SHOT_DIR / 'desktop-1280-full.png'), full_page=True)
+        c.eq(errs, [], '데스크톱 레이아웃 콘솔 오류 0')
+    finally:
+        safe_close(ctx)
+
+    # ================= Mobile 390 =================
+    ctx, page, errs = open_page(browser, width=390, height=844, dpr=2, locale='ko-KR', mobile=True)
+    try:
+        metrics = page.evaluate("""() => ({
+            sw: document.documentElement.scrollWidth, iw: window.innerWidth,
+            bw: document.body.scrollWidth, sh: document.documentElement.scrollHeight,
+        })""")
+        c.ok(metrics['sw'] <= metrics['iw'], f'모바일 390 가로 스크롤 없음 (scrollWidth {metrics["sw"]} ≤ {metrics["iw"]})')
+        c.ok(metrics['bw'] <= metrics['iw'], f'모바일 390 body 가로 넘침 없음 (body.scrollWidth {metrics["bw"]})')
+
+        box_a = page.locator('#cardA').bounding_box()
+        box_b = page.locator('#cardB').bounding_box()
+        c.ok(box_b['y'] >= box_a['y'] + box_a['height'] - 1, '모바일 A/B 카드 세로 스택')
+        c.ok(abs(box_a['x'] - box_b['x']) <= 1, '모바일 A/B 카드 좌측 정렬')
+        avail_box = page.locator('#availBox').bounding_box()
+        cal_box = page.locator('#calendarPanel').bounding_box()
+        c.ok(cal_box['y'] > avail_box['y'] + avail_box['height'] - 1, '모바일 달력은 가능일 박스 아래')
+        c.ok(cal_box['x'] >= 0 and cal_box['x'] + cal_box['width'] <= 390, '모바일 달력 뷰포트 안에 들어옴')
+
+        # 달력 셀 터치 크기 (가능일 셀)
+        cell_box = page.locator('.cal-day.ok').first.bounding_box()
+        c.ok(cell_box is not None and cell_box['width'] >= 40 and cell_box['height'] >= 40,
+             f'모바일 달력 가능일 셀 터치 크기 ≥ 40×40 (실측 {cell_box["width"]:.1f}×{cell_box["height"]:.1f})')
+        wd_box = page.locator('.weekday-btn').first.bounding_box()
+        c.ok(wd_box is not None and wd_box['width'] >= 36 and wd_box['height'] >= 38,
+             f'모바일 요일 버튼 크기 충분 (실측 {wd_box["width"]:.1f}×{wd_box["height"]:.1f})')
+        # 헤더 컨트롤이 뷰포트 안에 있는지
+        cur_last = page.locator('.cur-btn').last.bounding_box()
+        c.ok(cur_last is not None and cur_last['x'] + cur_last['width'] <= 390, '모바일 헤더 통화 버튼이 화면 안')
+        # 패스 카드 내부 요소가 카드 밖으로 넘지 않는지
+        overflow_items = page.evaluate("""() => {
+            const bad = [];
+            for (const id of ['cardA', 'cardB']) {
+                const card = document.getElementById(id);
+                const cr = card.getBoundingClientRect();
+                card.querySelectorAll('input, .metric-val, .real-price, .win-badge').forEach((el) => {
+                    const r = el.getBoundingClientRect();
+                    if (r.width > 0 && (r.left < cr.left - 1 || r.right > cr.right + 1)) bad.push(id + ':' + el.className + ':' + el.id);
+                });
+            }
+            return bad;
+        }""")
+        c.eq(overflow_items, [], '모바일 카드 내부 요소가 카드 밖으로 넘치지 않음')
+
+        page.screenshot(path=str(SHOT_DIR / 'mobile-390-top.png'))
+        c.ok((SHOT_DIR / 'mobile-390-top.png').stat().st_size > 20000, 'mobile-390-top.png 저장')
+        page.screenshot(path=str(SHOT_DIR / 'mobile-390-full.png'), full_page=True)
+
+        # 달력으로 스크롤 후 달력 스크린샷
+        page.evaluate("""() => {
+            const p = document.querySelector('#calendarPanel');
+            const y = p.getBoundingClientRect().top + window.scrollY - 68;
+            window.scrollTo(0, y);
+        }""")
+        page.wait_for_timeout(250)
+        page.screenshot(path=str(SHOT_DIR / 'mobile-390-calendar.png'))
+        c.ok((SHOT_DIR / 'mobile-390-calendar.png').stat().st_size > 20000, 'mobile-390-calendar.png 저장')
+
+        # 모바일 EN / JA 가로 넘침 없음
+        page.locator('.lang-btn[data-lang="en"]').click()
+        wait_lang(page, 'en')
+        sw_en = page.evaluate('[document.documentElement.scrollWidth, window.innerWidth]')
+        c.ok(sw_en[0] <= sw_en[1], f'모바일 390 EN 가로 스크롤 없음 ({sw_en[0]} ≤ {sw_en[1]})')
+        page.evaluate('window.scrollTo(0, 0)')
+        page.wait_for_timeout(150)
+        page.screenshot(path=str(SHOT_DIR / 'mobile-390-en-top.png'))
+        page.screenshot(path=str(SHOT_DIR / 'mobile-390-en-full.png'), full_page=True)
+        page.locator('.lang-btn[data-lang="ja"]').click()
+        wait_lang(page, 'ja')
+        sw_ja = page.evaluate('[document.documentElement.scrollWidth, window.innerWidth]')
+        c.ok(sw_ja[0] <= sw_ja[1], f'모바일 390 JA 가로 스크롤 없음 ({sw_ja[0]} ≤ {sw_ja[1]})')
+        page.screenshot(path=str(SHOT_DIR / 'mobile-390-ja-full.png'), full_page=True)
+        c.eq(errs, [], '모바일 레이아웃 콘솔 오류 0')
+    finally:
+        safe_close(ctx)
+
+    # 필수 4장 존재 확인
+    for name in ('mobile-390-top.png', 'mobile-390-calendar.png', 'desktop-1280-top.png', 'desktop-1280-en.png'):
+        p = SHOT_DIR / name
+        c.ok(p.is_file() and p.stat().st_size > 20000, f'필수 스크린샷 존재: {name}')
+
+
+TESTS = [
+    ('01 기본 시나리오 — 10회 30만 vs 6회 24만 · 가능 6일 → B 승 · 10,000원 절약', t01_default_scenario),
+    ('02 가능일 0일 — 모든 날 제외/모든 요일 끔 → 계산 불가 · NaN/Infinity 없음', t02_zero_days),
+    ('03 윤년(2028-02-29) · 비윤년 · 월말/연말 경계 · 월 이동', t03_leap_and_month_end),
+    ('04 가능 요일 토글 · 주당 최대 참여 제한(월요일 시작 주차)', t04_weekly_cap_and_weekdays),
+    ('05 A/B 개별 만료일 상이 케이스', t05_individual_expiry),
+    ('06 동률·한쪽만 계산 불가·무효 입력·음수/소수 정리', t06_tie_and_edges),
+    ('07 URL 링크 복사 → 재오픈 상태 복원', t07_url_copy_restore),
+    ('08 KO→EN→JA 언어·통화 전환 · 자동 감지 · 금지 문구 비노출', t08_i18n_language_currency),
+    ('09 종목별 프리셋 5종 (이름·가격·횟수만 채움)', t09_presets),
+    ('10 푸터 면책 2줄 · 개인정보처리방침/이용약관/문의 다이얼로그', t10_footer_and_dialogs),
+    ('11 PWA(매니페스트·아이콘·서비스 워커 캐시) · 메타 · _headers · README', t11_pwa_static),
+    ('12 build_i18n.py 정적 다국어 페이지 생성(선택 기능)', t12_build_i18n_script),
+    ('13 390px 모바일 / 1280px 데스크톱 레이아웃 · 가로 스크롤 0 · 콘솔 오류 0 · 스크린샷 4장', t13_layout_screenshots),
+]
+
+
+def main() -> int:
+    global BASE, ORIGIN
+    srv, BASE = start_server(SITE_DIR)
+    ORIGIN = BASE.rstrip('/')
+    print(f'[pass-calendar verify] serving {SITE_DIR} at {BASE}')
+    print(f'[pass-calendar verify] screenshots -> {SHOT_DIR}')
+    SHOT_DIR.mkdir(parents=True, exist_ok=True)
+
+    results = []
+    started = time.time()
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        try:
+            for name, fn in TESTS:
+                c = Checks(name)
+                t0 = time.time()
+                print(f'\n▶ {name}')
+                try:
+                    fn(browser, c)
+                except Exception as e:  # noqa: BLE001
+                    c.failures.append('EXCEPTION: ' + repr(e))
+                    traceback.print_exc()
+                dur = round(time.time() - t0, 2)
+                status = 'PASS' if not c.failures else 'FAIL'
+                results.append({
+                    'name': name,
+                    'status': status,
+                    'passed': c.passed,
+                    'failed': len(c.failures),
+                    'total': c.total,
+                    'seconds': dur,
+                    'failures': c.failures,
+                })
+                print(f'  → {status}  {c.passed}/{c.total} checks  ({dur}s)')
+                for f in c.failures:
+                    print(f'     - {f}')
+        finally:
+            browser.close()
+    srv.shutdown()
+    srv.server_close()
+
+    passed_tests = sum(1 for r in results if r['status'] == 'PASS')
+    total_checks = sum(r['total'] for r in results)
+    passed_checks = sum(r['passed'] for r in results)
+    failed_checks = total_checks - passed_checks
+    report = {
+        'generated_at': datetime.now(KST).isoformat(timespec='seconds'),
+        'duration_seconds': round(time.time() - started, 2),
+        'site_dir': str(SITE_DIR),
+        'screenshot_dir': str(SHOT_DIR),
+        'tests': results,
+        'summary': {
+            'tests_passed': passed_tests,
+            'tests_total': len(results),
+            'checks_passed': passed_checks,
+            'checks_total': total_checks,
+            'checks_failed': failed_checks,
+        },
+    }
+    REPORT_PATH.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
+
+    print('\n' + '=' * 72)
+    print(f'RESULT  tests {passed_tests}/{len(results)} PASS · checks {passed_checks}/{total_checks} PASS · failed checks {failed_checks}')
+    for r in results:
+        mark = '✓' if r['status'] == 'PASS' else '✗'
+        print(f'  {mark} {r["name"]}  [{r["passed"]}/{r["total"]}]')
+    print(f'report: {REPORT_PATH}')
+    return 0 if passed_tests == len(results) and failed_checks == 0 else 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
