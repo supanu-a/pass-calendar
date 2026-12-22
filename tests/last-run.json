@@ -1,25 +1,25 @@
 {
-  "generated_at": "2026-12-22T16:25:00+09:00",
-  "duration_seconds": 17.03,
+  "generated_at": "2026-12-22T17:52:24+09:00",
+  "duration_seconds": 31.79,
   "site_dir": "/workspace/work/pass-calendar",
   "screenshot_dir": "/workspace/downloads/pass-calendar/screenshots",
   "tests": [
     {
-      "name": "01 기본 시나리오 — 10회 30만 vs 6회 24만 · 가능 6일 → B 승 · 10,000원 절약",
+      "name": "01 기본 시나리오 — Step1 입력 → 확인 → Step2 결과: 10회 30만 vs 6회 24만 · 가능 6일 → B 승 · 10,000원 절약",
       "status": "PASS",
-      "passed": 37,
+      "passed": 63,
       "failed": 0,
-      "total": 37,
-      "seconds": 0.96,
+      "total": 63,
+      "seconds": 1.38,
       "failures": []
     },
     {
       "name": "02 가능일 0일 — 모든 날 제외/모든 요일 끔 → 계산 불가 · NaN/Infinity 없음",
       "status": "PASS",
-      "passed": 39,
+      "passed": 43,
       "failed": 0,
-      "total": 39,
-      "seconds": 1.06,
+      "total": 43,
+      "seconds": 2.08,
       "failures": []
     },
     {
@@ -28,7 +28,7 @@
       "passed": 45,
       "failed": 0,
       "total": 45,
-      "seconds": 0.89,
+      "seconds": 0.97,
       "failures": []
     },
     {
@@ -37,16 +37,16 @@
       "passed": 25,
       "failed": 0,
       "total": 25,
-      "seconds": 0.9,
+      "seconds": 0.99,
       "failures": []
     },
     {
       "name": "05 A/B 개별 만료일 상이 케이스",
       "status": "PASS",
-      "passed": 39,
+      "passed": 38,
       "failed": 0,
-      "total": 39,
-      "seconds": 0.61,
+      "total": 38,
+      "seconds": 1.66,
       "failures": []
     },
     {
@@ -55,78 +55,87 @@
       "passed": 42,
       "failed": 0,
       "total": 42,
-      "seconds": 0.85,
+      "seconds": 2.48,
       "failures": []
     },
     {
       "name": "07 URL 링크 복사 → 재오픈 상태 복원",
       "status": "PASS",
-      "passed": 48,
+      "passed": 50,
       "failed": 0,
-      "total": 48,
-      "seconds": 2.59,
+      "total": 50,
+      "seconds": 3.38,
       "failures": []
     },
     {
       "name": "08 KO→EN→JA 언어·통화 전환 · 자동 감지 · 금지 문구 비노출",
       "status": "PASS",
-      "passed": 75,
+      "passed": 92,
       "failed": 0,
-      "total": 75,
-      "seconds": 1.43,
+      "total": 92,
+      "seconds": 3.93,
       "failures": []
     },
     {
       "name": "09 종목별 프리셋 5종 (이름·가격·횟수만 채움)",
       "status": "PASS",
-      "passed": 101,
+      "passed": 106,
       "failed": 0,
-      "total": 101,
-      "seconds": 1.29,
+      "total": 106,
+      "seconds": 2.95,
       "failures": []
     },
     {
-      "name": "10 푸터 면책 2줄 · 개인정보처리방침/이용약관/문의 다이얼로그",
+      "name": "10 Step2 자세히 보기: 면책 2줄 · 개인정보처리방침/이용약관/문의 다이얼로그",
       "status": "PASS",
-      "passed": 23,
+      "passed": 26,
       "failed": 0,
-      "total": 23,
-      "seconds": 1.26,
+      "total": 26,
+      "seconds": 1.83,
       "failures": []
     },
     {
-      "name": "11 PWA(매니페스트·아이콘·서비스 워커 캐시) · 메타 · _headers · README",
+      "name": "11 PWA(매니페스트·아이콘·서비스 워커 캐시 v2-wise·폰트) · 메타 · _headers · README",
       "status": "PASS",
-      "passed": 74,
+      "passed": 91,
       "failed": 0,
-      "total": 74,
-      "seconds": 0.24,
+      "total": 91,
+      "seconds": 0.36,
       "failures": []
     },
     {
       "name": "12 build_i18n.py 정적 다국어 페이지 생성(선택 기능)",
       "status": "PASS",
-      "passed": 29,
+      "passed": 30,
       "failed": 0,
-      "total": 29,
-      "seconds": 0.83,
+      "total": 30,
+      "seconds": 1.14,
       "failures": []
     },
     {
-      "name": "13 390px 모바일 / 1280px 데스크톱 레이아웃 · 가로 스크롤 0 · 콘솔 오류 0 · 스크린샷 4장",
+      "name": "13 390×844 모바일 / 1280×800 데스크톱 Step1·Step2 레이아웃 · 가로 스크롤 0 · ₩ 글리프 · 콘솔 오류 0 · 스크린샷",
       "status": "PASS",
-      "passed": 33,
+      "passed": 60,
       "failed": 0,
-      "total": 33,
-      "seconds": 2.4,
+      "total": 60,
+      "seconds": 5.83,
+      "failures": []
+    },
+    {
+      "name": "14 2스텝 전환 — 확인 → Step2 표시 → ← 다시 입력 → Step1 복귀·값 유지·재확인 갱신",
+      "status": "PASS",
+      "passed": 56,
+      "failed": 0,
+      "total": 56,
+      "seconds": 1.14,
       "failures": []
     }
   ],
   "summary": {
-    "tests_passed": 13,
-    "tests_total": 13,
-    "checks_passed": 610,
-    "checks_total": 610,
+    "tests_passed": 14,
+    "tests_total": 14,
+    "checks_passed": 767,
+    "checks_total": 767,
     "checks_failed": 0
   }
 }

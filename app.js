@@ -1,4 +1,4 @@
-/* Pass A vs B — 횟수권 A vs B 달력 비교기
+/* Pass A vs B — 횟수권 A vs B 달력 비교기 · Wise 2-step UI
    Vanilla JS, no dependencies. Static, client-side only. */
 (function () {
   'use strict';
@@ -11,6 +11,7 @@
   const DAY_MS = 86400000;
   const MIN_YEAR = 2000;
   const MAX_YEAR = 2100;
+  const INPUTS_KEY = 'passcalc.inputs';
 
   // Per-currency example prices (display currency only; no FX conversion is applied to user values)
   const PRESETS = {
@@ -22,6 +23,7 @@
   };
 
   const URL_KEYS = ['lang', 'cur', 's', 'e', 'wd', 'cap', 'x', 'an', 'ap', 'ac', 'ae', 'bn', 'bp', 'bc', 'be'];
+  const STATE_KEYS = ['s', 'e', 'wd', 'cap', 'x', 'an', 'ap', 'ac', 'ae', 'bn', 'bp', 'bc', 'be'];
   const BASE = (typeof window.__PASS_BASE__ === 'string' && window.__PASS_BASE__) || '';
   const asset = (p) => BASE + p;
 
@@ -86,6 +88,25 @@
     const s = String(v == null ? '' : v).replace(/[^\d]/g, '').slice(0, maxLen);
     return s.replace(/^0+(?=\d)/, '');
   }
+  function formatPriceDisplay(digits) {
+    if (!digits) return '';
+    return String(digits).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function sizeCountInput(input) {
+    const len = Math.max(1, String(input.value || '').length);
+    input.style.width = len + 'ch';
+  }
+  function caretAfterDigits(formatted, nDigits) {
+    if (nDigits <= 0) return 0;
+    let seen = 0;
+    for (let i = 0; i < formatted.length; i++) {
+      if (/\d/.test(formatted[i])) {
+        seen++;
+        if (seen === nDigits) return i + 1;
+      }
+    }
+    return formatted.length;
+  }
 
   // ------------------------------------------------------------------ i18n
   const dictCache = {};
@@ -144,6 +165,53 @@
     };
   }
 
+  function restoreInputs(st) {
+    let raw = null;
+    try { raw = localStorage.getItem(INPUTS_KEY); } catch (e) { return false; }
+    if (!raw) return false;
+    try {
+      const o = JSON.parse(raw);
+      if (!o || typeof o !== 'object') return false;
+      if (parseISO(o.start) !== null) st.start = o.start;
+      if (parseISO(o.end) !== null) st.end = o.end;
+      if (parseISO(st.end) === null || parseISO(st.end) < parseISO(st.start)) st.end = st.start;
+      if (Array.isArray(o.weekdays) && o.weekdays.length === 7) st.weekdays = o.weekdays.map(Boolean);
+      if (o.cap === null || (Number.isInteger(o.cap) && o.cap >= 1 && o.cap <= 7)) st.cap = o.cap;
+      const ex = new Set();
+      if (Array.isArray(o.excluded)) {
+        o.excluded.forEach(function (x) {
+          if (parseISO(x) !== null && x >= st.start && x <= st.end) ex.add(x);
+        });
+      }
+      st.excluded = ex;
+      if (o.passes && o.passes.A && o.passes.B) {
+        ['A', 'B'].forEach(function (L) {
+          const p = o.passes[L] || {};
+          st.passes[L].name = cleanName(p.name || '');
+          st.passes[L].price = cleanDigits(p.price, 12);
+          st.passes[L].count = cleanDigits(p.count, 5);
+          st.passes[L].expiry = (parseISO(p.expiry) !== null) ? p.expiry : '';
+        });
+      }
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function persistInputs() {
+    try {
+      localStorage.setItem(INPUTS_KEY, JSON.stringify({
+        start: state.start,
+        end: state.end,
+        weekdays: state.weekdays,
+        cap: state.cap,
+        excluded: Array.from(state.excluded).sort(),
+        passes: { A: Object.assign({}, state.passes.A), B: Object.assign({}, state.passes.B) },
+      }));
+    } catch (e) { /* storage blocked */ }
+  }
+
   function buildInitialState() {
     const params = new URLSearchParams(location.search);
     const lang = detectLang();
@@ -173,10 +241,12 @@
       excluded: new Set(),
       passes: defaultPasses(lang, currency),
       presetKey: null,
+      step: 'input',
+      dirty: false,
     };
 
-    const urlHasState = URL_KEYS.some(function (k) { return params.has(k); });
-    if (urlHasState) {
+    const hasStateParams = STATE_KEYS.some(function (k) { return params.has(k); });
+    if (hasStateParams) {
       if (params.has('s') && parseISO(params.get('s')) !== null) st.start = params.get('s');
       if (params.has('e') && parseISO(params.get('e')) !== null) st.end = params.get('e');
       if (parseISO(st.end) < parseISO(st.start)) st.end = st.start;
@@ -203,6 +273,8 @@
       if (params.has('bp')) st.passes.B.price = cleanDigits(params.get('bp'), 12);
       if (params.has('bc')) st.passes.B.count = cleanDigits(params.get('bc'), 5);
       if (params.has('be') && parseISO(params.get('be')) !== null) st.passes.B.expiry = params.get('be');
+    } else {
+      restoreInputs(st);
     }
     return st;
   }
@@ -252,6 +324,28 @@
     return total;
   }
 
+  // Available visit dates in order (weekly cap keeps the earliest days of each week).
+  function listAvailableDates(startISO, endISO) {
+    const s = parseISO(startISO);
+    const e = parseISO(endISO);
+    if (s === null || e === null || e < s) return [];
+    const out = [];
+    const weekly = state.cap ? new Map() : null;
+    for (let ms = s; ms <= e; ms += DAY_MS) {
+      if (!state.weekdays[weekdayMon(ms)]) continue;
+      const iso = isoOf(ms);
+      if (state.excluded.has(iso)) continue;
+      if (weekly) {
+        const wk = weekStart(ms);
+        const c = weekly.get(wk) || 0;
+        if (c >= state.cap) continue;
+        weekly.set(wk, c + 1);
+      }
+      out.push(iso);
+    }
+    return out;
+  }
+
   function computePass(p) {
     const price = parseAmount(p.price);
     const count = parseCount(p.count);
@@ -287,6 +381,17 @@
     }
   }
 
+  function fmtDay(iso) {
+    const ms = parseISO(iso);
+    if (ms === null) return iso || '';
+    try {
+      return new Intl.DateTimeFormat(LOCALE_TAG[state.lang] || 'en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(ms));
+    } catch (e) {
+      const d = new Date(ms);
+      return (d.getUTCMonth() + 1) + '/' + d.getUTCDate();
+    }
+  }
+
   function countActiveExcluded() {
     let c = 0;
     state.excluded.forEach(function (iso) {
@@ -299,8 +404,26 @@
     return c;
   }
 
+  function winnerOf(a, b) {
+    if (a.calcOk && b.calcOk) {
+      if (Math.abs(a.realPer - b.realPer) <= 1e-9) return 'tie';
+      return a.realPer < b.realPer ? 'A' : 'B';
+    }
+    if (a.calcOk) return 'A';
+    if (b.calcOk) return 'B';
+    return null;
+  }
+
   // ------------------------------------------------------------------ DOM cache
   function cacheEls() {
+    el.app = $('#app');
+    el.stepTag = $('#stepTag');
+    el.step1 = $('#step1');
+    el.step2 = $('#step2');
+    el.langMenuBtn = $('#langMenuBtn');
+    el.langMenu = $('#langMenu');
+    el.langCurrent = $('#langCurrent');
+
     el.start = $('#startDate');
     el.end = $('#endDate');
     el.cap = $('#weeklyCap');
@@ -315,29 +438,53 @@
     el.calWeekdays = $('#calWeekdays');
     el.calGrid = $('#calGrid');
     el.calPanel = $('#calendarPanel');
+
     el.nameA = $('#nameA'); el.priceA = $('#priceA'); el.countA = $('#countA'); el.expiryA = $('#expiryA');
     el.nameB = $('#nameB'); el.priceB = $('#priceB'); el.countB = $('#countB'); el.expiryB = $('#expiryB');
+
+    el.confirmBtn = $('#confirmBtn');
+    el.backBtn = $('#backBtn');
+
     el.cardA = $('#cardA'); el.cardB = $('#cardB');
-    el.usableA = $('#usableA'); el.wastedA = $('#wastedA'); el.listPerA = $('#listPerA'); el.realPerA = $('#realPerA');
-    el.usableB = $('#usableB'); el.wastedB = $('#wastedB'); el.listPerB = $('#listPerB'); el.realPerB = $('#realPerB');
-    el.badgeA = $('#badgeA'); el.badgeTextA = $('#badgeTextA');
-    el.badgeB = $('#badgeB'); el.badgeTextB = $('#badgeTextB');
+    el.usableA = $('#usableA'); el.wastedA = $('#wastedA'); el.realPerA = $('#realPerA'); el.perUnitA = $('#perUnitA');
+    el.usableB = $('#usableB'); el.wastedB = $('#wastedB'); el.realPerB = $('#realPerB'); el.perUnitB = $('#perUnitB');
+    el.resultWinner = $('#resultWinner');
+    el.resultBig = $('#resultBig');
+    el.diffBanner = $('#diffBanner');
+    el.diffText = $('#diffText');
+    el.detailsPanel = $('#detailsPanel');
+
+    el.detailNameA = $('#detailNameA'); el.detailNameB = $('#detailNameB');
+    el.listPerA = $('#listPerA'); el.listPerB = $('#listPerB');
+    el.datesA = $('#datesA'); el.datesB = $('#datesB');
+    el.depletionA = $('#depletionA'); el.depletionB = $('#depletionB');
+    el.breakevenSec = $('#breakevenSec');
+    el.breakevenText = $('#breakevenText');
+
     el.copyBtn = $('#copyLinkBtn');
     el.copyLabel = $('#copyLabel');
     el.presetBtns = $$('.preset-btn');
     el.langBtns = $$('.lang-btn');
     el.curBtns = $$('.cur-btn');
     el.curPrefixes = $$('[data-cur-symbol]');
-    el.countUnitA = el.countA.parentElement ? el.countA.parentElement.querySelector('.unit') : null;
-    el.countUnitB = el.countB.parentElement ? el.countB.parentElement.querySelector('.unit') : null;
   }
 
   function syncInputs() {
     el.start.value = state.start;
     el.end.value = state.end;
     el.cap.value = state.cap === null ? '' : String(state.cap);
-    el.nameA.value = state.passes.A.name; el.priceA.value = state.passes.A.price; el.countA.value = state.passes.A.count; el.expiryA.value = state.passes.A.expiry;
-    el.nameB.value = state.passes.B.name; el.priceB.value = state.passes.B.price; el.countB.value = state.passes.B.count; el.expiryB.value = state.passes.B.expiry;
+
+    el.nameA.value = state.passes.A.name;
+    el.priceA.value = formatPriceDisplay(state.passes.A.price);
+    el.countA.value = state.passes.A.count;
+    sizeCountInput(el.countA);
+    el.expiryA.value = state.passes.A.expiry;
+
+    el.nameB.value = state.passes.B.name;
+    el.priceB.value = formatPriceDisplay(state.passes.B.price);
+    el.countB.value = state.passes.B.count;
+    sizeCountInput(el.countB);
+    el.expiryB.value = state.passes.B.expiry;
   }
 
   // ------------------------------------------------------------------ i18n application
@@ -401,6 +548,8 @@
       if (typeof ws[i] === 'string') btn.textContent = ws[i];
       if (typeof wf[i] === 'string') btn.setAttribute('aria-label', wf[i]);
     });
+
+    if (el.langCurrent) el.langCurrent.textContent = String(state.lang).toUpperCase();
 
     fillDialog('dlgPrivacy', 'privacy.title', 'privacy.body');
     fillDialog('dlgTerms', 'terms.title', 'terms.body');
@@ -503,17 +652,14 @@
     el.calGrid.replaceChildren(frag);
   }
 
-  function paintPass(letter, res, winner, other, otherRes) {
+  function paintRow(letter, res, winner) {
     const isA = letter === 'A';
     const usableEl = isA ? el.usableA : el.usableB;
     const wastedEl = isA ? el.wastedA : el.wastedB;
-    const listEl = isA ? el.listPerA : el.listPerB;
     const realEl = isA ? el.realPerA : el.realPerB;
+    const perUnitEl = isA ? el.perUnitA : el.perUnitB;
     const card = isA ? el.cardA : el.cardB;
-    const badge = isA ? el.badgeA : el.badgeB;
-    const badgeText = isA ? el.badgeTextA : el.badgeTextB;
 
-    // 실제 사용
     if (res.countOk) {
       usableEl.textContent = tCount('pass.usableValue', res.usable);
       usableEl.classList.toggle('is-muted', res.usable === 0);
@@ -521,7 +667,6 @@
       usableEl.textContent = t('pass.none');
       usableEl.classList.add('is-muted');
     }
-    // 버려지는 횟수
     if (res.wasted !== null) {
       wastedEl.textContent = tCount('pass.wastedValue', res.wasted);
       wastedEl.classList.toggle('has-waste', res.wasted > 0);
@@ -531,7 +676,31 @@
       wastedEl.classList.remove('has-waste');
       wastedEl.classList.add('is-muted');
     }
-    // 표시 회당가
+    if (res.calcOk) {
+      realEl.textContent = fmtCurrency(res.realPer);
+      realEl.classList.remove('is-na', 'is-muted');
+      perUnitEl.hidden = false;
+    } else {
+      realEl.textContent = t('pass.cannotCalc');
+      realEl.classList.add('is-na');
+      perUnitEl.hidden = true;
+    }
+
+    const isTie = winner === 'tie';
+    const isWinner = winner === letter;
+    card.classList.toggle('is-winner', isWinner && !isTie);
+  }
+
+  function paintDetail(letter, res) {
+    const isA = letter === 'A';
+    const nameEl = isA ? el.detailNameA : el.detailNameB;
+    const listEl = isA ? el.listPerA : el.listPerB;
+    const datesEl = isA ? el.datesA : el.datesB;
+    const depEl = isA ? el.depletionA : el.depletionB;
+    const pass = state.passes[letter];
+
+    nameEl.textContent = pass.name || t(isA ? 'pass.cardAriaA' : 'pass.cardAriaB');
+
     if (res.listPer !== null && Number.isFinite(res.listPer)) {
       listEl.textContent = fmtCurrency(res.listPer);
       listEl.classList.remove('is-muted');
@@ -539,55 +708,90 @@
       listEl.textContent = t('pass.none');
       listEl.classList.add('is-muted');
     }
-    // 진짜 회당가
-    if (res.calcOk) {
-      realEl.textContent = fmtCurrency(res.realPer);
-      realEl.classList.remove('is-na');
-    } else {
-      realEl.textContent = t('pass.cannotCalc');
-      realEl.classList.add('is-na');
+
+    const effEnd = (pass.expiry && parseISO(pass.expiry) !== null) ? pass.expiry : state.end;
+    const dates = listAvailableDates(state.start, effEnd);
+    const count = parseCount(pass.count);
+    const countOk = count !== null && count >= 1;
+
+    if (!countOk) {
+      datesEl.textContent = t('pass.none');
+      depEl.textContent = t('pass.none');
+      return;
     }
+    const used = dates.slice(0, Math.min(count, dates.length));
+    datesEl.textContent = used.length ? used.map(fmtDay).join(', ') : t('pass.none');
+    depEl.textContent = dates.length >= count ? fmtDay(dates[count - 1]) : t('details.notExhausted');
+  }
 
-    // badges & winner highlight
-    const isTie = winner === 'tie';
-    const isWinner = winner === letter;
-    card.classList.toggle('is-winner', isWinner && !isTie);
-    badge.classList.toggle('is-tie', isTie);
+  function renderBreakeven(a, b, winner) {
+    if (winner !== 'A' && winner !== 'B') {
+      el.breakevenSec.hidden = true;
+      el.breakevenText.textContent = '';
+      return;
+    }
+    const loserL = winner === 'A' ? 'B' : 'A';
+    const wRes = winner === 'A' ? a : b;
+    const lRes = winner === 'A' ? b : a;
+    if (!wRes.calcOk || !lRes.calcOk || lRes.price === null || lRes.price <= 0) {
+      el.breakevenSec.hidden = true;
+      el.breakevenText.textContent = '';
+      return;
+    }
+    const n = Math.max(1, Math.ceil(lRes.price / wRes.realPer - 1e-9));
+    const extra = Math.max(0, n - lRes.usable);
+    let line = t('details.breakeven', { loser: loserL, winner: winner, n: n });
+    if (extra > 0) line += ' · ' + t('details.breakevenExtra', { n: extra });
+    el.breakevenSec.hidden = false;
+    el.breakevenText.textContent = line;
+  }
 
-    if (isTie) {
-      badge.hidden = false;
-      badgeText.textContent = t('pass.tie');
-    } else if (isWinner) {
-      badge.hidden = false;
-      if (otherRes && otherRes.calcOk) {
-        const diff = Math.abs(otherRes.realPer - res.realPer);
+  function renderResult() {
+    const a = computePass(state.passes.A);
+    const b = computePass(state.passes.B);
+    const winner = winnerOf(a, b);
+
+    paintRow('A', a, winner);
+    paintRow('B', b, winner);
+    paintDetail('A', a);
+    paintDetail('B', b);
+    renderBreakeven(a, b, winner);
+
+    el.resultBig.classList.remove('is-long', 'is-na');
+    el.diffBanner.classList.remove('is-tie', 'is-na');
+    el.diffBanner.hidden = false;
+
+    if (winner === 'A' || winner === 'B') {
+      const wRes = winner === 'A' ? a : b;
+      const otherRes = winner === 'A' ? b : a;
+      const otherL = winner === 'A' ? 'B' : 'A';
+      el.resultWinner.textContent = t('result.perVisit', { letter: winner });
+      el.resultBig.textContent = fmtCurrency(wRes.realPer);
+      if (el.resultBig.textContent.length > 8) el.resultBig.classList.add('is-long');
+      if (otherRes.calcOk) {
+        const diff = Math.abs(otherRes.realPer - wRes.realPer);
         const decimals = state.currency === 'USD' ? 2 : 0;
         const factor = Math.pow(10, decimals);
         const rounded = Math.round(diff * factor) / factor;
-        badgeText.textContent = rounded > 0
-          ? t('pass.winnerSaving', { amount: fmtCurrency(diff) })
+        el.diffText.textContent = rounded > 0
+          ? t('result.diffCheaper', { other: otherL, amount: fmtCurrency(diff) })
           : t('pass.winnerSimple');
       } else {
-        badgeText.textContent = t('pass.winnerSimple');
+        el.diffText.textContent = t('pass.winnerSimple');
       }
+    } else if (winner === 'tie') {
+      el.resultWinner.textContent = t('result.tieLine');
+      el.resultBig.textContent = fmtCurrency(a.realPer);
+      if (el.resultBig.textContent.length > 8) el.resultBig.classList.add('is-long');
+      el.diffBanner.classList.add('is-tie');
+      el.diffText.textContent = t('pass.tie');
     } else {
-      badge.hidden = true;
-      badgeText.textContent = '';
+      el.resultWinner.textContent = t('result.naLine');
+      el.resultBig.textContent = t('pass.none');
+      el.resultBig.classList.add('is-na');
+      el.diffBanner.hidden = true;
+      el.diffText.textContent = '';
     }
-  }
-
-  function renderPasses() {
-    const a = computePass(state.passes.A);
-    const b = computePass(state.passes.B);
-    let winner = null;
-    if (a.calcOk && b.calcOk) {
-      if (Math.abs(a.realPer - b.realPer) <= 1e-9) winner = 'tie';
-      else winner = a.realPer < b.realPer ? 'A' : 'B';
-    } else if (a.calcOk) winner = 'A';
-    else if (b.calcOk) winner = 'B';
-
-    paintPass('A', a, winner, b, b);
-    paintPass('B', b, winner, a, a);
   }
 
   function buildShareURL() {
@@ -619,8 +823,31 @@
     renderControls();
     renderSchedule(commonDays);
     renderCalendar();
-    renderPasses();
+    renderResult();
     updateURL();
+    if (state.dirty) persistInputs();
+  }
+
+  // ------------------------------------------------------------------ steps & menu
+  function setStep(step) {
+    state.step = step === 'result' ? 'result' : 'input';
+    const isResult = state.step === 'result';
+    el.step1.hidden = isResult;
+    el.step2.hidden = !isResult;
+    el.stepTag.textContent = isResult ? '2 / 2' : '1 / 2';
+    if (el.app) el.app.dataset.step = state.step;
+    closeMenu();
+    try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+  }
+
+  function openMenu() {
+    el.langMenu.hidden = false;
+    el.langMenuBtn.setAttribute('aria-expanded', 'true');
+  }
+  function closeMenu() {
+    if (!el.langMenu || el.langMenu.hidden) return;
+    el.langMenu.hidden = true;
+    el.langMenuBtn.setAttribute('aria-expanded', 'false');
   }
 
   // ------------------------------------------------------------------ presets & settings
@@ -635,13 +862,20 @@
     state.passes.B.name = t('presets.' + key + '.nameB');
     state.passes.B.price = String(pr[1]);
     state.passes.B.count = String(p.count[1]);
-    el.nameA.value = state.passes.A.name; el.priceA.value = state.passes.A.price; el.countA.value = state.passes.A.count;
-    el.nameB.value = state.passes.B.name; el.priceB.value = state.passes.B.price; el.countB.value = state.passes.B.count;
+    el.nameA.value = state.passes.A.name;
+    el.priceA.value = formatPriceDisplay(state.passes.A.price);
+    el.countA.value = state.passes.A.count;
+    sizeCountInput(el.countA);
+    el.nameB.value = state.passes.B.name;
+    el.priceB.value = formatPriceDisplay(state.passes.B.price);
+    el.countB.value = state.passes.B.count;
+    sizeCountInput(el.countB);
   }
 
   function applyPreset(key) {
     if (!PRESETS[key]) return;
     state.presetKey = key;
+    state.dirty = true;
     refillPresetFields();
     renderAll();
   }
@@ -707,7 +941,7 @@
   }
 
   function shiftMonth(delta) {
-    let total = viewYM.y * 12 + viewYM.m + delta;
+    const total = viewYM.y * 12 + viewYM.m + delta;
     viewYM.y = Math.floor(total / 12);
     viewYM.m = ((total % 12) + 12) % 12;
     renderCalendar();
@@ -724,6 +958,7 @@
       }
       pruneExcluded();
       viewYM = ymOfISO(state.start);
+      state.dirty = true;
       renderAll();
     });
 
@@ -736,6 +971,7 @@
         viewYM = ymOfISO(state.start);
       }
       pruneExcluded();
+      state.dirty = true;
       renderAll();
     });
 
@@ -743,6 +979,7 @@
       const raw = el.cap.value.replace(/[^\d]/g, '');
       if (raw === '') {
         state.cap = null;
+        if (el.cap.value !== '') el.cap.value = '';
       } else {
         let n = parseInt(raw, 10);
         if (!Number.isFinite(n) || n < 1) n = 1;
@@ -750,12 +987,14 @@
         state.cap = n;
         if (el.cap.value !== String(n)) el.cap.value = String(n);
       }
+      state.dirty = true;
       renderAll();
     });
 
     el.weekdayBtns.forEach(function (btn, i) {
       btn.addEventListener('click', function () {
         state.weekdays[i] = !state.weekdays[i];
+        state.dirty = true;
         renderAll();
       });
     });
@@ -770,31 +1009,68 @@
       if (!iso) return;
       if (state.excluded.has(iso)) state.excluded.delete(iso);
       else state.excluded.add(iso);
+      state.dirty = true;
       renderAll();
     });
 
-    const fields = [
-      ['A', el.nameA, 'name'], ['A', el.priceA, 'price'], ['A', el.countA, 'count'], ['A', el.expiryA, 'expiry'],
-      ['B', el.nameB, 'name'], ['B', el.priceB, 'price'], ['B', el.countB, 'count'], ['B', el.expiryB, 'expiry'],
-    ];
-    fields.forEach(function (spec) {
-      const L = spec[0], input = spec[1], field = spec[2];
-      const evName = field === 'expiry' ? 'change' : 'input';
-      input.addEventListener(evName, function () {
-        let v = input.value;
-        if (field === 'name') {
-          v = cleanName(v);
-        } else if (field === 'price' || field === 'count') {
-          const maxLen = field === 'price' ? 12 : 5;
-          const clean = v.replace(/[^\d]/g, '').slice(0, maxLen);
-          if (clean !== input.value) input.value = clean;
-          v = clean;
-        } else if (field === 'expiry') {
-          v = parseISO(v) !== null ? v : '';
-          if (input.value !== v) input.value = v;
+    // name inputs
+    [['A', el.nameA], ['B', el.nameB]].forEach(function (spec) {
+      const L = spec[0], input = spec[1];
+      input.addEventListener('input', function () {
+        const v = cleanName(input.value);
+        if (v !== input.value) input.value = v;
+        state.passes[L].name = v;
+        state.presetKey = null;
+        state.dirty = true;
+        renderAll();
+      });
+    });
+
+    // price inputs (digits stored, grouped display)
+    [['A', el.priceA], ['B', el.priceB]].forEach(function (spec) {
+      const L = spec[0], input = spec[1];
+      input.addEventListener('input', function () {
+        const raw = input.value;
+        const caret = input.selectionStart === null ? raw.length : input.selectionStart;
+        const digitsBefore = raw.slice(0, caret).replace(/\D/g, '').length;
+        const digits = cleanDigits(raw.replace(/\D/g, '').slice(0, 12), 12);
+        const formatted = formatPriceDisplay(digits);
+        if (input.value !== formatted) {
+          input.value = formatted;
+          if (document.activeElement === input) {
+            const pos = caretAfterDigits(formatted, Math.min(digitsBefore, digits.length));
+            try { input.setSelectionRange(pos, pos); } catch (e) { /* ignore */ }
+          }
         }
-        state.passes[L][field] = v;
-        if (field !== 'expiry') state.presetKey = null;
+        state.passes[L].price = digits;
+        state.presetKey = null;
+        state.dirty = true;
+        renderAll();
+      });
+    });
+
+    // count inputs
+    [['A', el.countA], ['B', el.countB]].forEach(function (spec) {
+      const L = spec[0], input = spec[1];
+      input.addEventListener('input', function () {
+        const clean = input.value.replace(/[^\d]/g, '').slice(0, 5);
+        if (clean !== input.value) input.value = clean;
+        sizeCountInput(input);
+        state.passes[L].count = clean;
+        state.presetKey = null;
+        state.dirty = true;
+        renderAll();
+      });
+    });
+
+    // expiry inputs
+    [['A', el.expiryA], ['B', el.expiryB]].forEach(function (spec) {
+      const L = spec[0], input = spec[1];
+      input.addEventListener('change', function () {
+        const v = parseISO(input.value) !== null ? input.value : '';
+        if (input.value !== v) input.value = v;
+        state.passes[L].expiry = v;
+        state.dirty = true;
         renderAll();
       });
     });
@@ -803,12 +1079,44 @@
       btn.addEventListener('click', function () { applyPreset(btn.dataset.preset); });
     });
 
+    el.confirmBtn.addEventListener('click', function () {
+      setStep('result');
+      try { el.resultBig.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    });
+    el.backBtn.addEventListener('click', function () {
+      setStep('input');
+      try { el.confirmBtn.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    });
+
+    el.langMenuBtn.addEventListener('click', function () {
+      if (el.langMenu.hidden) openMenu(); else closeMenu();
+    });
+    document.addEventListener('click', function (ev) {
+      if (el.langMenu.hidden) return;
+      if (el.langMenu.contains(ev.target) || el.langMenuBtn.contains(ev.target)) return;
+      closeMenu();
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && !el.langMenu.hidden) {
+        closeMenu();
+        el.langMenuBtn.focus();
+      }
+    });
+
     el.langBtns.forEach(function (btn) {
-      btn.addEventListener('click', function () { switchLang(btn.dataset.lang); });
+      btn.addEventListener('click', function () {
+        const lang = btn.dataset.lang;
+        closeMenu();
+        switchLang(lang);
+      });
     });
 
     el.curBtns.forEach(function (btn) {
-      btn.addEventListener('click', function () { switchCurrency(btn.dataset.cur); });
+      btn.addEventListener('click', function () {
+        const cur = btn.dataset.cur;
+        closeMenu();
+        switchCurrency(cur);
+      });
     });
 
     el.copyBtn.addEventListener('click', function () { copyShareLink(); });
@@ -851,10 +1159,12 @@
     }
     state.presetKey = matchPreset();
     viewYM = ymOfISO(state.start);
+    el.resultBig.setAttribute('tabindex', '-1');
 
     applyI18n();
     syncInputs();
     bindEvents();
+    setStep('input');
     renderAll();
     document.documentElement.classList.add('ready');
     registerSW();
@@ -868,8 +1178,10 @@
         excluded: Array.from(state.excluded).sort(),
         passes: { A: Object.assign({}, state.passes.A), B: Object.assign({}, state.passes.B) },
         presetKey: state.presetKey, viewMonth: viewYM.y + '-' + pad2(viewYM.m + 1),
+        step: state.step,
       };
     },
+    getStep: function () { return state.step; },
     computeAvailable: function (s, e) { return computeAvailable(s || state.start, e || state.end); },
     computePass: function (letter) { return computePass(state.passes[letter]); },
     getShareUrl: function () { return buildShareURL(); },
