@@ -71,7 +71,7 @@ PT·필라테스·수영·과외·공방 등 **모든 횟수권**을 달력에 �
 | `styles.css` | Wise 스타일(애시드 그린·딥포레스트 잉크·연민트). 모바일 우선 390×844 한 화면, 760px↑ 애시드 그린 캔버스 + 중앙 440px 앱 프레임 |
 | `app.js` | 상태·날짜 계산(UTC 달력 날짜 기준) · 2스텝 전환 · 렌더링 · i18n · 달력 · URL/localStorage · 테스트용 `window.PassCalc` |
 | `i18n/ko.json`, `i18n/en.json`, `i18n/ja.json` | UI 문구·프리셋 이름·법적 고지 (키 동일, EN만 단수형 `*One` 키 3개 추가) |
-| `fonts/` | `fonts.css`(@font-face) · `PretendardVariable.woff2` · `Inter-{500,600,700,800}-latin(-ext).woff2` (로컬 폰트, 오프라인 캐시 포함). `₩`는 Inter latin-ext 글리프 사용 |
+| `fonts/` | `fonts.css`(@font-face) · `PretendardVariable.woff2` · `Inter-{500,600,700,800}-latin(-ext).woff2` (로컬 폰트, 오프라인 캐시 포함). `₩`는 Inter latin-ext 글리프 사용. 라이선스: `LICENSE-Pretendard.txt`, `LICENSE-Inter.txt` (SIL Open Font License 1.1) |
 | `build_i18n.py` | (선택) 정적 `/ko/`, `/en/`, `/ja/` 색인 페이지 생성 스크립트 |
 | `manifest.json` | PWA 매니페스트 (`theme_color: #9FE870`, `background_color: #F5F8F0`, 상대경로 `start_url: "./"`, `scope: "./"`, `display: "standalone"`) |
 | `sw.js` | 서비스 워커 — 앱 셸·폰트·i18n·아이콘 사전 캐시(`pass-calendar-v2-wise`), 내비게이션 네트워크 우선 |
