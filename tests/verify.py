@@ -28,6 +28,7 @@ import threading
 import time
 import traceback
 import urllib.request
+import xml.etree.ElementTree as ET
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
@@ -61,7 +62,7 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 
 BASE = ''
 ORIGIN = ''
-PUBLIC_BASE = 'https://supanu-a.github.io/pass-calendar/'
+PUBLIC_BASE = 'https://pass-calendar.pages.dev/'
 
 
 # --------------------------------------------------------------------------- HTTP helpers
@@ -1189,7 +1190,7 @@ def t10_footer_and_dialogs(browser, c: Checks):
 
 
 def t11_pwa_static(browser, c: Checks):
-    """PWA(매니페스트·아이콘·서비스 워커 캐시 v4-1·폰트) · hreflang/canonical/OG 메타 · _headers · README."""
+    """PWA(매니페스트·아이콘·서비스 워커 캐시 v4-2·폰트) · hreflang/canonical/OG 메타 · _headers · README."""
     # --- manifest & icons over HTTP
     status, raw, _ = http_get(BASE + 'manifest.json')
     c.eq(status, 200, 'manifest.json HTTP 200')
@@ -1228,7 +1229,7 @@ def t11_pwa_static(browser, c: Checks):
         st, data, _ = http_get(BASE + rel)
         c.ok(st == 200 and len(data) > 1000, f'{rel} HTTP {st} ({len(data)} bytes)')
     sw_txt = (SITE_DIR / 'sw.js').read_text(encoding='utf-8')
-    c.contains("pass-calendar-v4-1", sw_txt, 'sw.js CACHE_NAME pass-calendar-v4-1')
+    c.contains("pass-calendar-v4-2", sw_txt, 'sw.js CACHE_NAME pass-calendar-v4-2')
 
     # --- 서비스 워커가 실제 등록되고 앱 셸(폰트 포함)을 사전 캐시하는지 (SW 허용 컨텍스트)
     ctx, page, errs = open_page(browser, block_sw=False)
@@ -1242,11 +1243,11 @@ def t11_pwa_static(browser, c: Checks):
         c.ok(sw_info['active'], '서비스 워커 activated')
         cache_info = page.evaluate("""async () => {
             const keys = await caches.keys();
-            const c = await caches.open('pass-calendar-v4-1');
+            const c = await caches.open('pass-calendar-v4-2');
             const reqs = await c.keys();
             return { keys, paths: reqs.map((r) => new URL(r.url).pathname).sort() };
         }""")
-        c.ok('pass-calendar-v4-1' in cache_info['keys'], '캐시 pass-calendar-v4-1 생성')
+        c.ok('pass-calendar-v4-2' in cache_info['keys'], '캐시 pass-calendar-v4-2 생성')
         for need in ['/index.html', '/styles.css', '/app.js', '/i18n/ko.json', '/i18n/en.json', '/i18n/ja.json',
                      '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png',
                      '/fonts/fonts.css', '/fonts/PretendardVariable.woff2', '/fonts/Inter-700-latin.woff2',
@@ -1947,6 +1948,82 @@ def t20_default_period(browser, c: Checks):
         safe_close(ctx)
 
 
+class _RedirectIndexHandler(_QuietHandler):
+    """Cloudflare Pages 처럼 /index.html 을 / 로 리다이렉트한다."""
+
+    def do_GET(self):  # noqa: N802
+        if self.path.split('?')[0] == '/index.html':
+            self.send_response(308)
+            self.send_header('Location', '/')
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return
+        super().do_GET()
+
+
+def t22_canonical_and_hub(browser, c: Checks):
+    """대표 주소(CF Pages) 메타 · robots/sitemap · 푸터 허브 링크 · 리다이렉트 환경 오프라인."""
+    ctx, page, errs = open_page(browser, width=390, height=844, mobile=True)
+    try:
+        c.eq(attr(page, 'meta[property="og:url"]', 'content'), PUBLIC_BASE, 'og:url')
+        c.eq(attr(page, 'link[rel="canonical"]', 'href'), PUBLIC_BASE, 'canonical')
+        alts = dict(page.eval_on_selector_all(
+            'link[rel="alternate"][hreflang]', 'els => els.map(e => [e.hreflang, e.getAttribute("href")])'))
+        c.eq(alts, {'ko': PUBLIC_BASE + '?lang=ko', 'en': PUBLIC_BASE + '?lang=en',
+                    'ja': PUBLIC_BASE + '?lang=ja', 'x-default': PUBLIC_BASE}, 'hreflang 4종')
+        for name in ['index.html', 'sitemap.xml', 'robots.txt', 'build_i18n.py']:
+            text = (SITE_DIR / name).read_text(encoding='utf-8')
+            c.not_contains('supanu-a.github.io', text, f'{name} 에 이전 대표 주소 없음')
+        for name in ['robots.txt', 'sitemap.xml']:
+            status, data, _ = http_get(BASE + name)
+            c.eq(status, 200, f'{name} HTTP 200')
+            c.contains(PUBLIC_BASE, data.decode('utf-8'), f'{name} CF 주소 포함')
+        root = ET.fromstring((SITE_DIR / 'sitemap.xml').read_bytes())
+        ns = {'s': 'http://www.sitemaps.org/schemas/sitemap/0.9', 'x': 'http://www.w3.org/1999/xhtml'}
+        c.eq([e.text for e in root.findall('s:url/s:loc', ns)], [PUBLIC_BASE], 'sitemap 대표 URL 1개')
+        c.eq([e.text for e in root.findall('s:url/s:lastmod', ns)], ['2026-12-23'], 'sitemap lastmod')
+        c.eq({e.get('hreflang'): e.get('href') for e in root.findall('s:url/x:link', ns)}, alts, 'sitemap hreflang')
+
+        confirm(page)
+        open_more(page)
+        link = page.locator('.detail-legal a.hub-link')
+        c.eq(link.get_attribute('href'), 'https://tools-123.pages.dev', '허브 링크 href')
+        c.eq(link.get_attribute('target'), '_blank', '허브 링크 target')
+        c.eq(link.get_attribute('rel'), 'noopener noreferrer', '허브 링크 rel')
+        for lang, label in [('ko', '다른 계산기 보기'), ('en', 'More tools'), ('ja', '他の計算ツール')]:
+            choose_lang(page, lang)
+            wait_lang(page, lang)
+            open_more(page)
+            link.scroll_into_view_if_needed()
+            c.ok(link.is_visible(), f'{lang} 허브 링크 보임')
+            c.eq(txt(page, '.hub-link'), label, f'{lang} 허브 라벨')
+            c.ok(link.bounding_box()['height'] >= 44, f'{lang} 허브 터치 높이 44px 이상')
+        c.eq(errs, [], '대표 주소·허브 테스트 콘솔 오류 0')
+    finally:
+        safe_close(ctx)
+
+    srv = _Server(('127.0.0.1', 0), functools.partial(_RedirectIndexHandler, directory=str(SITE_DIR)))
+    url = f'http://127.0.0.1:{srv.server_address[1]}/'
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    ctx = browser.new_context(locale='ko-KR', timezone_id='Asia/Seoul')
+    stopped = False
+    try:
+        page = ctx.new_page()
+        page.goto(url)
+        page.wait_for_function('!!navigator.serviceWorker.controller')
+        srv.shutdown()
+        srv.server_close()
+        stopped = True
+        page.reload()
+        page.wait_for_selector('html.ready', timeout=8000)
+        c.eq(txt(page, '#stepTag'), '1 / 2', '/index.html 리다이렉트 환경: 첫 방문 직후 오프라인 열기')
+    finally:
+        safe_close(ctx)
+        if not stopped:
+            srv.shutdown()
+            srv.server_close()
+
+
 class _PagesLikeHandler(http.server.SimpleHTTPRequestHandler):
     """GitHub Pages 처럼 HTTP 캐시(max-age=600)를 허용한다."""
 
@@ -2023,7 +2100,7 @@ def _upgrade_case(browser, c: Checks, old_cache: str):
         page.wait_for_timeout(1500)
         c.eq(len(loads), settled, f'{old_cache}: 새로고침 반복 없음')
         c.ok(settled <= 3, f'{old_cache}: 진입+다시 열기 {settled}회 이내(3)')
-        c.eq(_cache_keys(page), sorted(['other-app-v1', 'pass-calendar-v4-1']),
+        c.eq(_cache_keys(page), sorted(['other-app-v1', 'pass-calendar-v4-2']),
              f'{old_cache}: 구 캐시 삭제 · 다른 앱 캐시 유지')
         loads.clear()
         page.reload()
@@ -2077,7 +2154,7 @@ def t21_sw_upgrade(browser, c: Checks):
         _wait_ver(page, 'new')
         _build_site(site, 'next')
         sw = site / 'sw.js'
-        sw.write_text(sw.read_text(encoding='utf-8').replace("'pass-calendar-v4-1'", "'pass-calendar-v4-1-next'"),
+        sw.write_text(sw.read_text(encoding='utf-8').replace("'pass-calendar-v4-2'", "'pass-calendar-v4-2-next'"),
                       encoding='utf-8')
         loads.clear()
         page.evaluate('navigator.serviceWorker.getRegistration().then((r) => r.update())')
@@ -2085,7 +2162,7 @@ def t21_sw_upgrade(browser, c: Checks):
         page.wait_for_timeout(2000)
         c.eq(len(loads), 1, '자동 새로고침 정확히 1회')
         c.eq(page.evaluate("sessionStorage.getItem('pc.swReloaded')"), '1', '세션 가드 기록')
-        c.eq(_cache_keys(page), ['pass-calendar-v4-1-next'], '이전 v4 캐시 삭제')
+        c.eq(_cache_keys(page), ['pass-calendar-v4-2-next'], '이전 v4 캐시 삭제')
     finally:
         safe_close(ctx)
         srv.shutdown()
@@ -2104,7 +2181,7 @@ TESTS = [
     ('08 KO→EN→JA 언어·통화 전환 · 자동 감지 · 금지 문구 비노출', t08_i18n_language_currency),
     ('09 종목별 프리셋 5종 (이름·가격·횟수만 채움)', t09_presets),
     ('10 Step2 자세히 보기: 면책 2줄 · 개인정보처리방침/이용약관/문의 다이얼로그', t10_footer_and_dialogs),
-    ('11 PWA(매니페스트·아이콘·서비스 워커 캐시 v4-1·폰트) · 메타 · _headers · README', t11_pwa_static),
+    ('11 PWA(매니페스트·아이콘·서비스 워커 캐시 v4-2·폰트) · 메타 · _headers · README', t11_pwa_static),
     ('12 build_i18n.py 정적 다국어 페이지 생성(선택 기능)', t12_build_i18n_script),
     ('13 390×844 모바일 / 1280×800 데스크톱 Step1·Step2 레이아웃 · 가로 스크롤 0 · ₩ 글리프 · 콘솔 오류 0 · 스크린샷', t13_layout_screenshots),
     ('14 2스텝 전환 — 확인 → Step2 표시 → ← 다시 입력 → Step1 복귀·값 유지·재확인 갱신', t14_two_step_transition),
@@ -2114,7 +2191,8 @@ TESTS = [
     ('18 모바일 뒤로가기(2 / 2 → 1 / 2) · 앞으로가기 · ← 다시 입력 동선', t18_mobile_back_history),
     ('19 본전 불가 · 기한 내 못 씀 문구 KO/EN/JA', t19_wording),
     ('20 기본 예시 기간 90일 · 프리셋 기간 유지 · 저장값 우선', t20_default_period),
-    ('21 서비스 워커 교체 — v3·v2 캐시 → v4-1, 자동 새로고침 1회, 첫 방문 무새로고침, 오프라인', t21_sw_upgrade),
+    ('21 서비스 워커 교체 — v3·v2 캐시 → v4-2, 자동 새로고침 1회, 첫 방문 무새로고침, 오프라인', t21_sw_upgrade),
+    ('22 대표 주소(CF Pages) 메타 · robots/sitemap · 푸터 허브 링크 KO/EN/JA · 리다이렉트 환경 오프라인', t22_canonical_and_hub),
 ]
 
 

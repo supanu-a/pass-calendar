@@ -3,7 +3,8 @@
 PT·필라테스·수영·과외·공방 등 **모든 횟수권**을 달력에 대고 비교하는 정적 웹앱입니다.
 **2스텝 Wise 스타일**(애시드 그린 `#9FE870` · 딥포레스트 잉크 `#163300` · 연민트 `#E2F6D5`)로, 첫 화면(`1 / 2`)에서는 입력만, `확인`을 누르면 결과(`2 / 2`)가 큰 숫자로 나옵니다.
 
-- 라이브: https://supanu-a.github.io/pass-calendar/
+- 라이브(대표 주소): https://pass-calendar.pages.dev/
+- GitHub Pages 사본: https://supanu-a.github.io/pass-calendar/ (canonical은 대표 주소를 가리킴)
 - 저장소: `supanu-a/pass-calendar` (공개, `main` = `gh-pages`)
 - 외부 전송 없음 · 로그인 없음 · 정적 파일만으로 동작 (빌드 명령 없음)
 
@@ -76,9 +77,10 @@ PT·필라테스·수영·과외·공방 등 **모든 횟수권**을 달력에 �
 | `fonts/` | `fonts.css`(@font-face) · `PretendardVariable.woff2` · `Inter-{500,600,700,800}-latin(-ext).woff2` (로컬 폰트, 오프라인 캐시 포함). `₩`는 Inter latin-ext 글리프 사용. 라이선스: `LICENSE-Pretendard.txt`, `LICENSE-Inter.txt` (SIL Open Font License 1.1) |
 | `build_i18n.py` | (선택) 정적 `/ko/`, `/en/`, `/ja/` 색인 페이지 생성 스크립트 |
 | `manifest.json` | PWA 매니페스트 (`theme_color: #9FE870`, `background_color: #F5F8F0`, 상대경로 `start_url: "./"`, `scope: "./"`, `display: "standalone"`) |
-| `sw.js` | 서비스 워커 — 앱 셸·폰트·i18n·아이콘 사전 캐시(`pass-calendar-v4-1`), 내비게이션 네트워크 우선 + 캐시 폴백 |
+| `sw.js` | 서비스 워커 — 앱 셸·폰트·i18n·아이콘 사전 캐시(`pass-calendar-v4-2`), 내비게이션 네트워크 우선 + 캐시 폴백 |
 | `icons/` | 애시드 그린·포레스트 잉크 아이콘: `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, `apple-touch-icon.png`(180×180), `favicon.svg` |
 | `_headers` | Cloudflare Pages 응답 헤더 (GitHub Pages에서는 `_` 시작 파일이 서빙되지 않아 무시됨) |
+| `robots.txt`, `sitemap.xml` | 검색 색인용 (대표 주소 기준) |
 | `tests/verify.py` | Playwright 자동 검증 (아래 실행법) |
 | `tests/fixtures/sw-v3-patch.js` | 캐시 교체 회귀 테스트용 v3 서비스 워커 사본 |
 | `tests/last-run.json` | 마지막 테스트 실행 리포트 (테스트가 생성) |
@@ -106,7 +108,7 @@ python3 work/pass-calendar/tests/verify.py
 - 스크린샷 저장: `downloads/pass-calendar/screenshots/` (`SCREENSHOT_DIR` 환경변수로 변경 가능)
   - Wise 리디자인 필수 4장: `wise-mobile-step1.png`, `wise-mobile-step2.png`, `wise-desktop-step1.png`, `wise-desktop-step2.png` (+ `-details`, `-en`, `-ja` 변형)
 - 상세 결과: `tests/last-run.json`
-- 테스트 21그룹: 기본 시나리오(2스텝), 가능일 0일, 윤년·월말 경계, 주당 제한·요일, 개별 만료일, 동률·무효 입력, URL 링크 복원, 다국어·통화, 프리셋 5종, `자세히 보기`·법적 고지, PWA·폰트·메타, `build_i18n.py`, 390×844·1280×800 레이아웃(가로 스크롤 0·₩ 글리프·콘솔 오류 0), 2스텝 전환(`확인` → Step 2 → `← 다시 입력` → Step 1 복귀·값 유지·재확인 갱신), 한국어·일본어 날짜 표시 yyyy-mm-dd 통일, 모바일 터치 타깃 확대(440px 포함), 추가 설정 접이식(주당 최대·만료일) 계산·복원, 모바일 뒤로가기(2 / 2 → 1 / 2) 동선, 본전 불가·기한 내 못 씀 문구(KO/EN/JA), 기본 기간 90일, 서비스 워커 캐시 교체(v3·v2 → v4, 자동 새로고침 1회, 오프라인)
+- 테스트 22그룹: 기본 시나리오(2스텝), 가능일 0일, 윤년·월말 경계, 주당 제한·요일, 개별 만료일, 동률·무효 입력, URL 링크 복원, 다국어·통화, 프리셋 5종, `자세히 보기`·법적 고지, PWA·폰트·메타, `build_i18n.py`, 390×844·1280×800 레이아웃(가로 스크롤 0·₩ 글리프·콘솔 오류 0), 2스텝 전환(`확인` → Step 2 → `← 다시 입력` → Step 1 복귀·값 유지·재확인 갱신), 한국어·일본어 날짜 표시 yyyy-mm-dd 통일, 모바일 터치 타깃 확대(440px 포함), 추가 설정 접이식(주당 최대·만료일) 계산·복원, 모바일 뒤로가기(2 / 2 → 1 / 2) 동선, 본전 불가·기한 내 못 씀 문구(KO/EN/JA), 기본 기간 90일, 서비스 워커 캐시 교체(v3·v2 → v4, 자동 새로고침 1회, 오프라인), 대표 주소 메타·robots·sitemap·푸터 허브 링크
 
 ## 정적 다국어 페이지 빌드 (선택)
 
@@ -121,18 +123,18 @@ python3 work/pass-calendar/build_i18n.py --out work/pass-calendar/dist-i18n
 
 ## 배포
 
-### GitHub Pages (현재)
+### Cloudflare Pages (대표 주소)
+
+- https://pass-calendar.pages.dev/ — GitHub 저장소와 연결되어 push하면 자동 재배포됩니다 (빌드 명령 없음 · 출력 `/`, `_headers` 적용).
+- canonical·og:url·hreflang·sitemap·robots는 이 주소를 가리킵니다.
+- 다시 연결할 때: 대시보드 → **Workers & Pages → Create → Pages → Connect to Git** → `supanu-a/pass-calendar`, Framework preset **None** · **Build command 비움** · **Output directory** `/`
+
+### GitHub Pages (사본)
 
 - 배포 원본은 **`gh-pages` 브랜치**이며 `main`과 항상 같은 내용을 유지합니다.
 - `main`과 `gh-pages`가 같은 커밋을 가리키면 `https://supanu-a.github.io/pass-calendar/` 가 그대로 서빙됩니다.
 - 수정 후: 사이트 루트 파일을 커밋 → `main` 푸시 → 같은 커밋을 `gh-pages`에도 푸시.
-- `sw.js`의 `CACHE_NAME`을 올리면 재방문자 캐시가 갱신됩니다 (현재 `pass-calendar-v4-1`). 새 서비스 워커가 적용되면 `app.js`가 세션당 1회 새로고침하고, 이 기능이 없던 v1~v3 캐시에서 넘어온 창은 `sw.js`가 한 번 다시 엽니다. 삭제 대상은 `pass-calendar-` 접두사 캐시뿐입니다.
-
-### Cloudflare Pages 무료 연결 (3줄)
-
-1. Cloudflare 대시보드 → **Workers & Pages → Create → Pages → Connect to Git**에서 `supanu-a/pass-calendar` 저장소 선택
-2. Framework preset **None** · **Build command 비움** · **Output directory** `/`
-3. **Save and Deploy** — `_headers`가 자동 적용됩니다 (GitHub 저장소 루트를 그대로 읽음)
+- `sw.js`의 `CACHE_NAME`을 올리면 재방문자 캐시가 갱신됩니다 (현재 `pass-calendar-v4-2`). 새 서비스 워커가 적용되면 `app.js`가 세션당 1회 새로고침하고, 이 기능이 없던 v1~v3 캐시에서 넘어온 창은 `sw.js`가 한 번 다시 엽니다. 삭제 대상은 `pass-calendar-` 접두사 캐시뿐입니다.
 
 ## 알려진 한계
 

@@ -8,7 +8,7 @@
 사용:
     python3 build_i18n.py                          # -> ./dist-i18n/{ko,en,ja}/index.html
     python3 build_i18n.py --out /tmp/i18n-build    # 다른 출력 폴더
-    python3 build_i18n.py --base-url https://supanu-a.github.io/pass-calendar/
+    python3 build_i18n.py --base-url https://pass-calendar.pages.dev/
 
 생성된 폴더는 사이트 루트(assets와 같은 위치)에 두고 그대로 서빙하면 된다.
 예: dist-i18n 안의 ko·en·ja 폴더를 사이트 루트로 복사 → /ko/, /en/, /ja/ 로 접근.
@@ -89,7 +89,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="정적 다국어 /ko/ /en/ /ja/ 페이지 빌드 (선택 사항)")
     ap.add_argument("--root", default=str(HERE), help="사이트 루트 (기본: 이 스크립트 폴더)")
     ap.add_argument("--out", default=None, help="출력 폴더 (기본: <root>/dist-i18n)")
-    ap.add_argument("--base-url", default="https://supanu-a.github.io/pass-calendar/",
+    ap.add_argument("--base-url", default="https://pass-calendar.pages.dev/",
                     help="canonical·hreflang에 쓸 공개 기본 URL")
     args = ap.parse_args(argv)
 

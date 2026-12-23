@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-23T14:24:08+09:00",
-  "duration_seconds": 69.01,
+  "generated_at": "2026-12-23T22:12:35+09:00",
+  "duration_seconds": 72.54,
   "site_dir": "/home/user/pass-calendar",
-  "screenshot_dir": "/tmp/claude-0/s/864572614394/scratchpad/v41-shots",
+  "screenshot_dir": "/tmp/claude-0/s/864572614394/scratchpad/v42-shots",
   "tests": [
     {
       "name": "01 기본 시나리오 — Step1 입력 → 확인 → Step2 결과: 10회 30만 vs 6회 24만 · 가능 6일 → B 승 · 10,000원 절약",
@@ -10,7 +10,7 @@
       "passed": 64,
       "failed": 0,
       "total": 64,
-      "seconds": 1.09,
+      "seconds": 1.12,
       "failures": []
     },
     {
@@ -19,7 +19,7 @@
       "passed": 43,
       "failed": 0,
       "total": 43,
-      "seconds": 2.15,
+      "seconds": 2.36,
       "failures": []
     },
     {
@@ -28,7 +28,7 @@
       "passed": 45,
       "failed": 0,
       "total": 45,
-      "seconds": 1.05,
+      "seconds": 1.19,
       "failures": []
     },
     {
@@ -37,7 +37,7 @@
       "passed": 25,
       "failed": 0,
       "total": 25,
-      "seconds": 1.17,
+      "seconds": 1.44,
       "failures": []
     },
     {
@@ -46,7 +46,7 @@
       "passed": 38,
       "failed": 0,
       "total": 38,
-      "seconds": 1.95,
+      "seconds": 2.33,
       "failures": []
     },
     {
@@ -55,7 +55,7 @@
       "passed": 42,
       "failed": 0,
       "total": 42,
-      "seconds": 2.61,
+      "seconds": 2.75,
       "failures": []
     },
     {
@@ -73,7 +73,7 @@
       "passed": 92,
       "failed": 0,
       "total": 92,
-      "seconds": 4.16,
+      "seconds": 4.76,
       "failures": []
     },
     {
@@ -82,7 +82,7 @@
       "passed": 106,
       "failed": 0,
       "total": 106,
-      "seconds": 3.21,
+      "seconds": 3.74,
       "failures": []
     },
     {
@@ -91,16 +91,16 @@
       "passed": 26,
       "failed": 0,
       "total": 26,
-      "seconds": 1.78,
+      "seconds": 2.05,
       "failures": []
     },
     {
-      "name": "11 PWA(매니페스트·아이콘·서비스 워커 캐시 v4-1·폰트) · 메타 · _headers · README",
+      "name": "11 PWA(매니페스트·아이콘·서비스 워커 캐시 v4-2·폰트) · 메타 · _headers · README",
       "status": "PASS",
       "passed": 91,
       "failed": 0,
       "total": 91,
-      "seconds": 0.36,
+      "seconds": 0.34,
       "failures": []
     },
     {
@@ -109,7 +109,7 @@
       "passed": 30,
       "failed": 0,
       "total": 30,
-      "seconds": 1.56,
+      "seconds": 1.24,
       "failures": []
     },
     {
@@ -118,7 +118,7 @@
       "passed": 60,
       "failed": 0,
       "total": 60,
-      "seconds": 6.17,
+      "seconds": 6.89,
       "failures": []
     },
     {
@@ -127,7 +127,7 @@
       "passed": 56,
       "failed": 0,
       "total": 56,
-      "seconds": 1.28,
+      "seconds": 1.46,
       "failures": []
     },
     {
@@ -136,7 +136,7 @@
       "passed": 25,
       "failed": 0,
       "total": 25,
-      "seconds": 1.39,
+      "seconds": 1.51,
       "failures": []
     },
     {
@@ -145,7 +145,7 @@
       "passed": 17,
       "failed": 0,
       "total": 17,
-      "seconds": 1.99,
+      "seconds": 2.21,
       "failures": []
     },
     {
@@ -154,7 +154,7 @@
       "passed": 30,
       "failed": 0,
       "total": 30,
-      "seconds": 1.35,
+      "seconds": 1.66,
       "failures": []
     },
     {
@@ -163,7 +163,7 @@
       "passed": 15,
       "failed": 0,
       "total": 15,
-      "seconds": 1.02,
+      "seconds": 1.12,
       "failures": []
     },
     {
@@ -172,7 +172,7 @@
       "passed": 14,
       "failed": 0,
       "total": 14,
-      "seconds": 1.66,
+      "seconds": 1.89,
       "failures": []
     },
     {
@@ -181,24 +181,33 @@
       "passed": 12,
       "failed": 0,
       "total": 12,
-      "seconds": 1.03,
+      "seconds": 1.01,
       "failures": []
     },
     {
-      "name": "21 서비스 워커 교체 — v3·v2 캐시 → v4-1, 자동 새로고침 1회, 첫 방문 무새로고침, 오프라인",
+      "name": "21 서비스 워커 교체 — v3·v2 캐시 → v4-2, 자동 새로고침 1회, 첫 방문 무새로고침, 오프라인",
       "status": "PASS",
       "passed": 26,
       "failed": 0,
       "total": 26,
-      "seconds": 24.31,
+      "seconds": 24.66,
+      "failures": []
+    },
+    {
+      "name": "22 대표 주소(CF Pages) 메타 · robots/sitemap · 푸터 허브 링크 KO/EN/JA · 리다이렉트 환경 오프라인",
+      "status": "PASS",
+      "passed": 28,
+      "failed": 0,
+      "total": 28,
+      "seconds": 2.48,
       "failures": []
     }
   ],
   "summary": {
-    "tests_passed": 21,
-    "tests_total": 21,
-    "checks_passed": 907,
-    "checks_total": 907,
+    "tests_passed": 22,
+    "tests_total": 22,
+    "checks_passed": 935,
+    "checks_total": 935,
     "checks_failed": 0
   }
 }

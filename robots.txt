@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://pass-calendar.pages.dev/sitemap.xml
