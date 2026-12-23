@@ -2,7 +2,7 @@
 
 ## 한눈에
 PT·필라테스·수영·과외·공방 같은 횟수권을 2개(A vs B) 놓고, 실제 남은 날짜와 회당 가격을 한 화면에서 비교하는 정적 웹툴.
-공개 주소: https://supanu-a.github.io/pass-calendar/
+대표 주소: https://pass-calendar.pages.dev/ (GitHub Pages 사본: https://supanu-a.github.io/pass-calendar/)
 
 ## 버전 이력
 | 버전 | 날짜(KST) | 커밋 | 내용 | 검증 |
@@ -12,6 +12,7 @@ PT·필라테스·수영·과외·공방 같은 횟수권을 2개(A vs B) 놓고
 | v3 | 2026-12-23 | `71355c6b` | 뮤지 실화면 검수 반영: 날짜 `yyyy-mm-dd` 통일(KO/JA), 터치 타깃 40/44px, `추가 설정` 접이식, 모바일 뒤로가기 `2/2→1/2`, `CACHE_NAME = pass-calendar-v3-patch` | 18/18 · 854 체크, 라이브 52/52 |
 | v4 | 2026-12-23 | `7251793a` | 본전 불가 문구, `소멸` → `기한 내 못 씀`, 기본 예시 기간 90일, 서비스 워커 캐시 갱신(`CACHE_NAME = pass-calendar-v4`) | 로컬 21/21 · 907 체크 |
 | v4.1 | 2026-12-23 | `639c6cf6` | 도달하지 않는 손익분기 분기·미사용 i18n 키 삭제, `CACHE_NAME = pass-calendar-v4-1` | 로컬 21/21 · 907 체크 |
+| v4.2 | 2026-12-23 | `cf872cc8` | 대표 주소를 Cloudflare Pages로 통일, `robots.txt`·`sitemap.xml`, 푸터 허브 링크, `CACHE_NAME = pass-calendar-v4-2` | 로컬 22/22 · 935 체크 |
 
 ## 정한 것
 - **2스텝 UI**: 입력은 가운데만 → `확인` → 결과가 다음 화면. 첫 화면에 달력·결과·고지를 다 펼치지 않는다.
@@ -31,8 +32,12 @@ PT·필라테스·수영·과외·공방 같은 횟수권을 2개(A vs B) 놓고
 - **손익분기**: `기간 안에는 본전 불가 · N회 더`만 남기고 `details.breakeven` 분기와 KO/EN/JA 키를 삭제. 오차로 더 필요한 횟수가 0 이하이면 손익분기 영역을 숨긴다.
 - **캐시**: `pass-calendar-v4-1`. v4에서는 기존 `controllerchange` 1회 새로고침으로 교체된다.
 
+## v4.2 변경 내용
+- **대표 주소**: `https://pass-calendar.pages.dev/`. canonical·og:url·hreflang·sitemap·robots·`build_i18n.py` 기본값을 교체. GitHub Pages는 삭제·리다이렉트 없이 유지.
+- **푸터**: `자세히 보기` 법적 고지 아래에 허브 링크(KO `다른 계산기 보기` / EN `More tools` / JA `他の計算ツール`), 터치 높이 44px.
+- **오프라인**: Cloudflare Pages의 `/index.html` → `/` 리다이렉트 때문에 첫 방문 직후 오프라인 열기가 실패할 수 있어, 리다이렉트 표시를 제거한 응답으로 폴백(로컬에서 리다이렉트를 흉내 내어 재현·확인).
+
 ## 남은 일
-- Cloudflare Pages 이전(찬우님 계정 연결 후)
 - 다국어(i18n) 정적 빌드 — 이미 `i18n/`·`build_i18n.py` 기반 KO/EN/JA 지원
 
 ## 참여
