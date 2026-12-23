@@ -3,7 +3,7 @@
    - Page navigations: network-first so a fresh deploy is picked up immediately.
    - Only same-origin GET requests are handled. */
 const CACHE_PREFIX = 'pass-calendar-';
-const CACHE_NAME = 'pass-calendar-v4-2';
+const CACHE_NAME = 'pass-calendar-v4-3';
 // 이 캐시를 쓰던 배포의 app.js에는 controllerchange 새로고침이 없으므로 SW가 창을 한 번 다시 연다.
 const NO_RELOAD_CACHES = ['pass-calendar-v1', 'pass-calendar-v2-wise', 'pass-calendar-v3-patch'];
 const SHELL = [

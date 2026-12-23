@@ -762,15 +762,15 @@
       return;
     }
     const n = Math.max(1, Math.ceil(lRes.price / wRes.realPer - 1e-9));
-    const extra = Math.max(0, n - lRes.usable);
-    // 비싼 쪽은 본전 횟수가 실제 사용 가능 횟수보다 많다. 오차로 그렇지 않으면 안내를 숨긴다.
-    if (extra <= 0) {
-      el.breakevenSec.hidden = true;
-      el.breakevenText.textContent = '';
-      return;
-    }
-    el.breakevenSec.hidden = false;
-    el.breakevenText.textContent = t('details.breakevenImpossible') + ' · ' + t('details.breakevenExtra', { n: extra });
+    // 실패 이유: 산 횟수보다 본전 횟수가 많으면 횟수권 한도, 아니면 일정(사용 가능일) 때문이다.
+    const show = function (key, shortBy) {
+      el.breakevenSec.hidden = false;
+      el.breakevenText.textContent = t(key) + ' · ' + t('details.breakevenExtra', { n: shortBy });
+    };
+    if (n > lRes.count) { show('details.breakevenLimit', n - lRes.count); return; }
+    if (n > lRes.usable) { show('details.breakevenSchedule', n - lRes.usable); return; }
+    el.breakevenSec.hidden = true;
+    el.breakevenText.textContent = '';
   }
 
   function renderResult() {

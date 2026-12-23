@@ -380,7 +380,7 @@ def t01_default_scenario(browser, c: Checks):
         c.eq(txt(page, '#depletionA'), '기간 내 소진 불가', 'A 는 기간 내 소진 불가(10회 중 6회만 가능)')
         c.contains(ko_day(start_d), txt(page, '#datesB'), f'B 사용 예정일 시작 {ko_day(start_d)}')
         c.contains(ko_day(end_d), txt(page, '#datesB'), f'B 사용 예정일 끝 {ko_day(end_d)}')
-        c.eq(txt(page, '#breakevenText'), '기간 안에는 본전 불가 · 2회 더', '손익분기 문구 A안 8회 · 2회 더')
+        c.eq(txt(page, '#breakevenText'), '일정상 불가 · 2회 더', '손익분기 문구 A안 8회 · 2회 더')
 
         # 계산 API
         pa = page.evaluate("window.PassCalc.computePass('A')")
@@ -936,7 +936,7 @@ def t08_i18n_language_currency(browser, c: Checks):
         c.eq(txt(page, '#diffText'), 'Cheaper than A by $10 per visit', 'EN 차이 배너')
         open_more(page)
         c.eq(txt(page, '#listPerA'), '$24', 'EN A 표시 회당가 $24')
-        c.eq(txt(page, '#breakevenText'), "Break-even isn't possible in this period · 2 more", 'EN 손익분기')
+        c.eq(txt(page, '#breakevenText'), "Can't break even on this schedule · 2 more", 'EN 손익분기')
         body_en2 = body_text(page)
         c.ok(re.search(forbidden_any, body_en2) is None, f'EN Step 2 v1/json/NaN 등 없음 — {re.search(forbidden_any, body_en2)}')
         c.ok(re.search(forbidden_en, body_en2) is None, f'EN Step 2 튜토리얼 문구 없음 — {re.search(forbidden_en, body_en2)}')
@@ -1190,7 +1190,7 @@ def t10_footer_and_dialogs(browser, c: Checks):
 
 
 def t11_pwa_static(browser, c: Checks):
-    """PWA(매니페스트·아이콘·서비스 워커 캐시 v4-2·폰트) · hreflang/canonical/OG 메타 · _headers · README."""
+    """PWA(매니페스트·아이콘·서비스 워커 캐시 v4-3·폰트) · hreflang/canonical/OG 메타 · _headers · README."""
     # --- manifest & icons over HTTP
     status, raw, _ = http_get(BASE + 'manifest.json')
     c.eq(status, 200, 'manifest.json HTTP 200')
@@ -1229,7 +1229,7 @@ def t11_pwa_static(browser, c: Checks):
         st, data, _ = http_get(BASE + rel)
         c.ok(st == 200 and len(data) > 1000, f'{rel} HTTP {st} ({len(data)} bytes)')
     sw_txt = (SITE_DIR / 'sw.js').read_text(encoding='utf-8')
-    c.contains("pass-calendar-v4-2", sw_txt, 'sw.js CACHE_NAME pass-calendar-v4-2')
+    c.contains("pass-calendar-v4-3", sw_txt, 'sw.js CACHE_NAME pass-calendar-v4-3')
 
     # --- 서비스 워커가 실제 등록되고 앱 셸(폰트 포함)을 사전 캐시하는지 (SW 허용 컨텍스트)
     ctx, page, errs = open_page(browser, block_sw=False)
@@ -1243,11 +1243,11 @@ def t11_pwa_static(browser, c: Checks):
         c.ok(sw_info['active'], '서비스 워커 activated')
         cache_info = page.evaluate("""async () => {
             const keys = await caches.keys();
-            const c = await caches.open('pass-calendar-v4-2');
+            const c = await caches.open('pass-calendar-v4-3');
             const reqs = await c.keys();
             return { keys, paths: reqs.map((r) => new URL(r.url).pathname).sort() };
         }""")
-        c.ok('pass-calendar-v4-2' in cache_info['keys'], '캐시 pass-calendar-v4-2 생성')
+        c.ok('pass-calendar-v4-3' in cache_info['keys'], '캐시 pass-calendar-v4-3 생성')
         for need in ['/index.html', '/styles.css', '/app.js', '/i18n/ko.json', '/i18n/en.json', '/i18n/ja.json',
                      '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png',
                      '/fonts/fonts.css', '/fonts/PretendardVariable.woff2', '/fonts/Inter-700-latin.woff2',
@@ -1887,16 +1887,17 @@ def t18_mobile_back_history(browser, c: Checks):
 
 # --------------------------------------------------------------------------- v4
 def t19_wording(browser, c: Checks):
-    """본전 불가 · 기한 내 못 씀 문구 (KO/EN/JA)."""
+    """손익분기 불가 이유 · 기한 내 못 씀 문구 (KO/EN/JA)."""
     ctx, page, errs = open_page(browser)
     try:
         set_dates(page, '2026-12-22', '2026-12-27')  # 6일 → A 4회 남음
         confirm(page)
         open_more(page)
         expected = {
-            'ko': ('기간 안에는 본전 불가 · 2회 더', '기한 내 못 씀', ['소멸', '사용해야']),
-            'en': ("Break-even isn't possible in this period · 2 more", 'not used by expiry', ['unused', 'needs 8 visits']),
-            'ja': ('期間内の損益分岐はできません · あと2回', '期限内に使えない分', ['失効', '回で']),
+            'ko': ('일정상 불가 · 2회 더', '기한 내 못 씀', ['소멸', '사용해야', '기간 안에는 본전 불가']),
+            'en': ("Can't break even on this schedule · 2 more", 'not used by expiry',
+                   ['unused', 'needs 8 visits', "Break-even isn't possible in this period"]),
+            'ja': ('日程内では元が取れません · あと2回', '期限内に使えない分', ['失効', '回で', '期間内の損益分岐はできません']),
         }
         for lang, (be, waste, banned) in expected.items():
             if lang != 'ko':
@@ -1909,13 +1910,13 @@ def t19_wording(browser, c: Checks):
                 c.not_contains(word, body, f'{lang} 이전 표현 없음')
         choose_lang(page, 'ko')
         wait_lang(page, 'ko')
-        # 진 쪽의 포함 횟수가 본전 횟수보다 적어도 같은 안내
+        # 진 쪽의 포함 횟수가 본전 횟수보다 적으면 횟수권 한도 안내
         back(page)
         set_pass(page, 'A', count=6, price=300000)
         set_pass(page, 'B', count=6, price=240000)
         confirm(page)
         open_more(page)
-        c.eq(txt(page, '#breakevenText'), '기간 안에는 본전 불가 · 2회 더', '횟수가 모자란 경우')
+        c.eq(txt(page, '#breakevenText'), '횟수권 한도상 불가 · 2회 더', '횟수가 모자란 경우')
         c.eq(errs, [], '문구 테스트 콘솔 오류 0')
     finally:
         safe_close(ctx)
@@ -2100,7 +2101,7 @@ def _upgrade_case(browser, c: Checks, old_cache: str):
         page.wait_for_timeout(1500)
         c.eq(len(loads), settled, f'{old_cache}: 새로고침 반복 없음')
         c.ok(settled <= 3, f'{old_cache}: 진입+다시 열기 {settled}회 이내(3)')
-        c.eq(_cache_keys(page), sorted(['other-app-v1', 'pass-calendar-v4-2']),
+        c.eq(_cache_keys(page), sorted(['other-app-v1', 'pass-calendar-v4-3']),
              f'{old_cache}: 구 캐시 삭제 · 다른 앱 캐시 유지')
         loads.clear()
         page.reload()
@@ -2154,7 +2155,7 @@ def t21_sw_upgrade(browser, c: Checks):
         _wait_ver(page, 'new')
         _build_site(site, 'next')
         sw = site / 'sw.js'
-        sw.write_text(sw.read_text(encoding='utf-8').replace("'pass-calendar-v4-2'", "'pass-calendar-v4-2-next'"),
+        sw.write_text(sw.read_text(encoding='utf-8').replace("'pass-calendar-v4-3'", "'pass-calendar-v4-3-next'"),
                       encoding='utf-8')
         loads.clear()
         page.evaluate('navigator.serviceWorker.getRegistration().then((r) => r.update())')
@@ -2162,12 +2163,93 @@ def t21_sw_upgrade(browser, c: Checks):
         page.wait_for_timeout(2000)
         c.eq(len(loads), 1, '자동 새로고침 정확히 1회')
         c.eq(page.evaluate("sessionStorage.getItem('pc.swReloaded')"), '1', '세션 가드 기록')
-        c.eq(_cache_keys(page), ['pass-calendar-v4-2-next'], '이전 v4 캐시 삭제')
+        c.eq(_cache_keys(page), ['pass-calendar-v4-3-next'], '이전 v4 캐시 삭제')
     finally:
         safe_close(ctx)
         srv.shutdown()
         srv.server_close()
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+# --------------------------------------------------------------------------- v4.3
+OLD_BREAKEVEN = ['기간 안에는 본전 불가', "Break-even isn't possible in this period", '期間内の損益分岐はできません']
+BREAKEVEN_TEXT = {
+    'ko': ('횟수권 한도상 불가', '일정상 불가'),
+    'en': ("Can't break even within the pass's sessions", "Can't break even on this schedule"),
+    'ja': ('回数上限では元が取れません', '日程内では元が取れません'),
+}
+
+
+def t23_breakeven_reasons(browser, c: Checks):
+    """손익분기 실패 이유 분리: 횟수권 한도(n > 구매) vs 일정(사용 < n ≤ 구매)."""
+    ctx, page, errs = open_page(browser)
+    try:
+        def case(label, expected, start=None, end=None, a=None, b=None, exclude=None):
+            """Step 1 에서 값을 바꾸고 결과를 확인. expected=None 이면 손익분기 숨김."""
+            if step(page) == 'result':
+                back(page)
+            if start:
+                set_dates(page, start, end)
+            if a:
+                set_pass(page, 'A', **a)
+            if b:
+                set_pass(page, 'B', **b)
+            if exclude:
+                goto_month(page, exclude[:7])
+                click_cal(page, exclude)
+            confirm(page)
+            open_more(page)
+            hidden = page.locator('#breakevenSec').evaluate('e => e.hidden')
+            if expected is None:
+                c.ok(hidden, f'{label}: 손익분기 숨김')
+            else:
+                c.ok(not hidden, f'{label}: 손익분기 표시')
+                c.eq(txt(page, '#breakevenText'), expected, label)
+
+        def languages(label, index, more):
+            for lang, suffix in [('ko', f'{more}회 더'), ('en', f'{more} more'), ('ja', f'あと{more}回')]:
+                choose_lang(page, lang)
+                wait_lang(page, lang)
+                open_more(page)
+                c.eq(txt(page, '#breakevenText'), f'{BREAKEVEN_TEXT[lang][index]} · {suffix}', f'{lang} {label}')
+                for old in OLD_BREAKEVEN:
+                    c.not_contains(old, body_text(page), f'{lang} 이전 통합 문구 없음')
+            choose_lang(page, 'ko')
+            wait_lang(page, 'ko')
+
+        case('90일 기본 예시: 한도상', '횟수권 한도상 불가 · 2회 더')
+        languages('한도상 불가', 0, 2)
+
+        case('6일: 일정상', '일정상 불가 · 2회 더', '2026-12-22', '2026-12-27')
+        languages('일정상 불가', 1, 2)
+
+        case('본전 8 == 구매 8', '일정상 불가 · 3회 더', '2026-12-22', '2027-01-04',
+             b={'count': 8, 'price': 240000, 'expiry': '2026-12-26'})
+        case('본전 8 == 구매 7+1', '횟수권 한도상 불가 · 1회 더', b={'count': 7})
+
+        case('만료일 29일 포함 8일 → 동률', None, b={'count': 8, 'expiry': '2026-12-29'})
+        case('만료일 28일 7일', '일정상 불가 · 1회 더', b={'expiry': '2026-12-28'})
+        case('만료일이 시작 전 → 계산 불가', None, b={'expiry': '2026-12-21'})
+        case('만료일 29일 + 제외 1일', '일정상 불가 · 1회 더', b={'expiry': '2026-12-29'}, exclude='2026-12-29')
+
+        case('윤년 3일', '일정상 불가 · 1회 더', '2028-02-28', '2028-03-01',
+             a={'count': 10, 'price': 300000, 'expiry': ''}, b={'count': 8, 'price': 240000, 'expiry': ''})
+        case('윤년 A 만료 2/29', '일정상 불가 · 2회 더', a={'expiry': '2028-02-29'})
+        case('윤년 A 만료 시작 전', None, a={'expiry': '2028-02-27'})
+
+        case('동률', None, '2026-12-22', '2026-12-27',
+             a={'count': 10, 'price': 300000, 'expiry': ''}, b={'count': 10, 'price': 300000, 'expiry': ''})
+
+        for lang, (limit, sched) in BREAKEVEN_TEXT.items():
+            data = json.loads((SITE_DIR / 'i18n' / f'{lang}.json').read_text(encoding='utf-8'))
+            c.eq(data.get('details.breakevenLimit'), limit, f'{lang} breakevenLimit 값')
+            c.eq(data.get('details.breakevenSchedule'), sched, f'{lang} breakevenSchedule 값')
+            c.ok('details.breakevenImpossible' not in data, f'{lang} 이전 키 없음')
+        c.not_contains('breakevenImpossible', (SITE_DIR / 'app.js').read_text(encoding='utf-8'), 'app.js 이전 키 참조 없음')
+        c.contains("const CACHE_NAME = 'pass-calendar-v4-3'", (SITE_DIR / 'sw.js').read_text(encoding='utf-8'), 'sw.js 캐시명')
+        c.eq(errs, [], '손익분기 이유 테스트 콘솔 오류 0')
+    finally:
+        safe_close(ctx)
 
 
 TESTS = [
@@ -2181,7 +2263,7 @@ TESTS = [
     ('08 KO→EN→JA 언어·통화 전환 · 자동 감지 · 금지 문구 비노출', t08_i18n_language_currency),
     ('09 종목별 프리셋 5종 (이름·가격·횟수만 채움)', t09_presets),
     ('10 Step2 자세히 보기: 면책 2줄 · 개인정보처리방침/이용약관/문의 다이얼로그', t10_footer_and_dialogs),
-    ('11 PWA(매니페스트·아이콘·서비스 워커 캐시 v4-2·폰트) · 메타 · _headers · README', t11_pwa_static),
+    ('11 PWA(매니페스트·아이콘·서비스 워커 캐시 v4-3·폰트) · 메타 · _headers · README', t11_pwa_static),
     ('12 build_i18n.py 정적 다국어 페이지 생성(선택 기능)', t12_build_i18n_script),
     ('13 390×844 모바일 / 1280×800 데스크톱 Step1·Step2 레이아웃 · 가로 스크롤 0 · ₩ 글리프 · 콘솔 오류 0 · 스크린샷', t13_layout_screenshots),
     ('14 2스텝 전환 — 확인 → Step2 표시 → ← 다시 입력 → Step1 복귀·값 유지·재확인 갱신', t14_two_step_transition),
@@ -2191,8 +2273,9 @@ TESTS = [
     ('18 모바일 뒤로가기(2 / 2 → 1 / 2) · 앞으로가기 · ← 다시 입력 동선', t18_mobile_back_history),
     ('19 본전 불가 · 기한 내 못 씀 문구 KO/EN/JA', t19_wording),
     ('20 기본 예시 기간 90일 · 프리셋 기간 유지 · 저장값 우선', t20_default_period),
-    ('21 서비스 워커 교체 — v3·v2 캐시 → v4-2, 자동 새로고침 1회, 첫 방문 무새로고침, 오프라인', t21_sw_upgrade),
+    ('21 서비스 워커 교체 — v3·v2 캐시 → v4-3, 자동 새로고침 1회, 첫 방문 무새로고침, 오프라인', t21_sw_upgrade),
     ('22 대표 주소(CF Pages) 메타 · robots/sitemap · 푸터 허브 링크 KO/EN/JA · 리다이렉트 환경 오프라인', t22_canonical_and_hub),
+    ('23 손익분기 실패 이유 — 횟수권 한도 vs 일정 · 경계·만료·윤년·동률 · KO/EN/JA', t23_breakeven_reasons),
 ]
 
 

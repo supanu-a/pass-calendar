@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-23T22:12:35+09:00",
-  "duration_seconds": 72.54,
+  "generated_at": "2026-12-24T00:24:28+09:00",
+  "duration_seconds": 80.69,
   "site_dir": "/home/user/pass-calendar",
-  "screenshot_dir": "/tmp/claude-0/s/864572614394/scratchpad/v42-shots",
+  "screenshot_dir": "/tmp/claude-0/s/864572614394/scratchpad/v43-shots",
   "tests": [
     {
       "name": "01 기본 시나리오 — Step1 입력 → 확인 → Step2 결과: 10회 30만 vs 6회 24만 · 가능 6일 → B 승 · 10,000원 절약",
@@ -10,7 +10,7 @@
       "passed": 64,
       "failed": 0,
       "total": 64,
-      "seconds": 1.12,
+      "seconds": 1.29,
       "failures": []
     },
     {
@@ -19,7 +19,7 @@
       "passed": 43,
       "failed": 0,
       "total": 43,
-      "seconds": 2.36,
+      "seconds": 2.41,
       "failures": []
     },
     {
@@ -28,7 +28,7 @@
       "passed": 45,
       "failed": 0,
       "total": 45,
-      "seconds": 1.19,
+      "seconds": 1.24,
       "failures": []
     },
     {
@@ -55,7 +55,7 @@
       "passed": 42,
       "failed": 0,
       "total": 42,
-      "seconds": 2.75,
+      "seconds": 2.98,
       "failures": []
     },
     {
@@ -64,7 +64,7 @@
       "passed": 50,
       "failed": 0,
       "total": 50,
-      "seconds": 3.52,
+      "seconds": 3.87,
       "failures": []
     },
     {
@@ -73,7 +73,7 @@
       "passed": 92,
       "failed": 0,
       "total": 92,
-      "seconds": 4.76,
+      "seconds": 4.98,
       "failures": []
     },
     {
@@ -82,7 +82,7 @@
       "passed": 106,
       "failed": 0,
       "total": 106,
-      "seconds": 3.74,
+      "seconds": 3.77,
       "failures": []
     },
     {
@@ -91,16 +91,16 @@
       "passed": 26,
       "failed": 0,
       "total": 26,
-      "seconds": 2.05,
+      "seconds": 2.15,
       "failures": []
     },
     {
-      "name": "11 PWA(매니페스트·아이콘·서비스 워커 캐시 v4-2·폰트) · 메타 · _headers · README",
+      "name": "11 PWA(매니페스트·아이콘·서비스 워커 캐시 v4-3·폰트) · 메타 · _headers · README",
       "status": "PASS",
       "passed": 91,
       "failed": 0,
       "total": 91,
-      "seconds": 0.34,
+      "seconds": 0.33,
       "failures": []
     },
     {
@@ -109,7 +109,7 @@
       "passed": 30,
       "failed": 0,
       "total": 30,
-      "seconds": 1.24,
+      "seconds": 1.62,
       "failures": []
     },
     {
@@ -118,7 +118,7 @@
       "passed": 60,
       "failed": 0,
       "total": 60,
-      "seconds": 6.89,
+      "seconds": 6.59,
       "failures": []
     },
     {
@@ -127,7 +127,7 @@
       "passed": 56,
       "failed": 0,
       "total": 56,
-      "seconds": 1.46,
+      "seconds": 1.39,
       "failures": []
     },
     {
@@ -136,7 +136,7 @@
       "passed": 25,
       "failed": 0,
       "total": 25,
-      "seconds": 1.51,
+      "seconds": 1.48,
       "failures": []
     },
     {
@@ -145,7 +145,7 @@
       "passed": 17,
       "failed": 0,
       "total": 17,
-      "seconds": 2.21,
+      "seconds": 2.01,
       "failures": []
     },
     {
@@ -154,7 +154,7 @@
       "passed": 30,
       "failed": 0,
       "total": 30,
-      "seconds": 1.66,
+      "seconds": 1.38,
       "failures": []
     },
     {
@@ -163,16 +163,16 @@
       "passed": 15,
       "failed": 0,
       "total": 15,
-      "seconds": 1.12,
+      "seconds": 0.97,
       "failures": []
     },
     {
       "name": "19 본전 불가 · 기한 내 못 씀 문구 KO/EN/JA",
       "status": "PASS",
-      "passed": 14,
+      "passed": 17,
       "failed": 0,
-      "total": 14,
-      "seconds": 1.89,
+      "total": 17,
+      "seconds": 1.6,
       "failures": []
     },
     {
@@ -181,16 +181,16 @@
       "passed": 12,
       "failed": 0,
       "total": 12,
-      "seconds": 1.01,
+      "seconds": 1.13,
       "failures": []
     },
     {
-      "name": "21 서비스 워커 교체 — v3·v2 캐시 → v4-2, 자동 새로고침 1회, 첫 방문 무새로고침, 오프라인",
+      "name": "21 서비스 워커 교체 — v3·v2 캐시 → v4-3, 자동 새로고침 1회, 첫 방문 무새로고침, 오프라인",
       "status": "PASS",
       "passed": 26,
       "failed": 0,
       "total": 26,
-      "seconds": 24.66,
+      "seconds": 24.98,
       "failures": []
     },
     {
@@ -199,15 +199,24 @@
       "passed": 28,
       "failed": 0,
       "total": 28,
-      "seconds": 2.48,
+      "seconds": 2.6,
+      "failures": []
+    },
+    {
+      "name": "23 손익분기 실패 이유 — 횟수권 한도 vs 일정 · 경계·만료·윤년·동률 · KO/EN/JA",
+      "status": "PASS",
+      "passed": 56,
+      "failed": 0,
+      "total": 56,
+      "seconds": 6.85,
       "failures": []
     }
   ],
   "summary": {
-    "tests_passed": 22,
-    "tests_total": 22,
-    "checks_passed": 935,
-    "checks_total": 935,
+    "tests_passed": 23,
+    "tests_total": 23,
+    "checks_passed": 994,
+    "checks_total": 994,
     "checks_failed": 0
   }
 }
