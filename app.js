@@ -12,6 +12,8 @@
   const MIN_YEAR = 2000;
   const MAX_YEAR = 2100;
   const INPUTS_KEY = 'passcalc.inputs';
+  const DEFAULT_PERIOD_DAYS = 90; // 기본 예시 기간 (시작일 포함)
+  const SW_RELOAD_KEY = 'pc.swReloaded';
 
   // Per-currency example prices (display currency only; no FX conversion is applied to user values)
   const PRESETS = {
@@ -235,7 +237,7 @@
       currency: currency,
       currencyAuto: currencyAuto,
       start: today,
-      end: addDaysISO(today, 5),
+      end: addDaysISO(today, DEFAULT_PERIOD_DAYS - 1),
       weekdays: [true, true, true, true, true, true, true], // Mon..Sun
       cap: null,
       excluded: new Set(),
@@ -762,7 +764,10 @@
     }
     const n = Math.max(1, Math.ceil(lRes.price / wRes.realPer - 1e-9));
     const extra = Math.max(0, n - lRes.usable);
-    let line = t('details.breakeven', { loser: loserL, winner: winner, n: n });
+    // 실제 사용 가능 횟수가 본전 횟수에 못 미치면 "N회 사용해야"가 아니라 불가로 안내한다.
+    let line = extra > 0
+      ? t('details.breakevenImpossible')
+      : t('details.breakeven', { loser: loserL, winner: winner, n: n });
     if (extra > 0) line += ' · ' + t('details.breakevenExtra', { n: extra });
     el.breakevenSec.hidden = false;
     el.breakevenText.textContent = line;
@@ -1191,6 +1196,16 @@
     const proto = location.protocol;
     const host = location.hostname;
     if (!(proto === 'https:' || host === 'localhost' || host === '127.0.0.1')) return;
+    // 첫 방문(처음부터 컨트롤러 없음)은 제외하고, 새 서비스 워커로 바뀌면 세션당 1회만 새로고침한다.
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadController) return;
+      try {
+        if (sessionStorage.getItem(SW_RELOAD_KEY)) return;
+        sessionStorage.setItem(SW_RELOAD_KEY, '1');
+      } catch (e) { return; } // 가드를 남길 수 없으면 반복 방지를 위해 새로고침하지 않는다.
+      location.reload();
+    });
     navigator.serviceWorker.register(asset('sw.js'), { scope: BASE || './' }).catch(function () { /* offline-first is best effort */ });
   }
 

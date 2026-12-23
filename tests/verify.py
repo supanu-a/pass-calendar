@@ -205,6 +205,12 @@ def set_pass(page, letter: str, name=None, price=None, count=None, expiry=None):
     page.wait_for_timeout(30)
 
 
+def pin_6days(page):
+    """6일 기간을 전제한 시나리오용: 종료일 = 시작일+5 (기본 기간은 90일)."""
+    start = pstate(page)['start']
+    set_dates(page, start, (datetime.fromisoformat(start) + timedelta(days=5)).date().isoformat())
+
+
 def click_cal(page, iso: str):
     page.locator(f'.cal-day[data-date="{iso}"]').click()
     page.wait_for_timeout(25)
@@ -305,13 +311,16 @@ def t01_default_scenario(browser, c: Checks):
         c.eq(st['step'], 'input', '기본 스텝 input')
         d0 = datetime.fromisoformat(st['start'])
         d1 = datetime.fromisoformat(st['end'])
-        c.eq((d1 - d0).days + 1, 6, '기본 기간은 6일(시작일 포함)')
+        c.eq((d1 - d0).days + 1, 90, '기본 기간은 90일(시작일 포함)')
+        c.eq(txt(page, '.avail-main'), '가능 90일', '기본 가능 방문일 90일')
         c.eq(d0.date(), datetime.now(KST).date(), '기본 시작일은 오늘(KST)')
         c.eq(st['weekdays'], [True] * 7, '기본 가능 요일은 월~일 전부')
         c.eq(st['cap'], None, '기본 주당 제한 없음')
         c.eq(st['excluded'], [], '기본 제외일 없음')
         c.eq(st['passes']['A']['name'], '10회권', '기본 A 이름')
         c.eq(st['passes']['B']['name'], '6회권', '기본 B 이름')
+        # 이하 계산 시나리오는 6일 기간으로 고정한다.
+        set_dates(page, st['start'], (d0 + timedelta(days=5)).date().isoformat())
 
         # --- Step 1 (입력 화면)
         c.eq(txt(page, '#stepTag'), '1 / 2', 'Step 1 표시 1 / 2')
@@ -352,8 +361,8 @@ def t01_default_scenario(browser, c: Checks):
         # 승자 행 강조
         c.contains('is-winner', attr(page, '#cardB', 'class') or '', 'B 행 승자 강조 클래스')
         c.not_contains('is-winner', attr(page, '#cardA', 'class') or '', 'A 행 승자 강조 아님')
-        c.eq(txt(page, '#cardA').replace('\n', ' '), 'A 6회 사용 · 4회 소멸 · ₩50,000/회', 'A 비교 행 문구')
-        c.eq(txt(page, '#cardB').replace('\n', ' '), 'B 6회 사용 · 0회 소멸 · ₩40,000/회', 'B 비교 행 문구')
+        c.eq(txt(page, '#cardA').replace('\n', ' '), 'A 6회 사용 · 4회 기한 내 못 씀 · ₩50,000/회', 'A 비교 행 문구')
+        c.eq(txt(page, '#cardB').replace('\n', ' '), 'B 6회 사용 · 0회 기한 내 못 씀 · ₩40,000/회', 'B 비교 행 문구')
 
         # 자세히 보기 (표시 회당가·소진일·사용 예정일·손익분기)
         c.eq(txt(page, '#detailsPanel summary'), '자세히 보기', '자세히 보기 접이식 라벨')
@@ -364,13 +373,13 @@ def t01_default_scenario(browser, c: Checks):
         c.eq(txt(page, '#detailNameA'), '10회권', '내역 A 이름')
         c.eq(txt(page, '#detailNameB'), '6회권', '내역 B 이름')
         start_d = d0.date()
-        end_d = d1.date()
+        end_d = (d0 + timedelta(days=5)).date()
         ko_day = lambda d: f'{d.month}월 {d.day}일'
         c.eq(txt(page, '#depletionB'), ko_day(end_d), f'B 예상 소진일 {ko_day(end_d)}')
         c.eq(txt(page, '#depletionA'), '기간 내 소진 불가', 'A 는 기간 내 소진 불가(10회 중 6회만 가능)')
         c.contains(ko_day(start_d), txt(page, '#datesB'), f'B 사용 예정일 시작 {ko_day(start_d)}')
         c.contains(ko_day(end_d), txt(page, '#datesB'), f'B 사용 예정일 끝 {ko_day(end_d)}')
-        c.eq(txt(page, '#breakevenText'), 'A안은 8회 사용해야 B안과 본전 · 2회 더', '손익분기 문구 A안 8회 · 2회 더')
+        c.eq(txt(page, '#breakevenText'), '기간 안에는 본전 불가 · 2회 더', '손익분기 문구 A안 8회 · 2회 더')
 
         # 계산 API
         pa = page.evaluate("window.PassCalc.computePass('A')")
@@ -869,6 +878,7 @@ def t08_i18n_language_currency(browser, c: Checks):
     수동 통화 변경, 직접 입력값 형식만 변경, 금지 문구(AI 티·v1·json·NaN) 비노출."""
     ctx, page, errs = open_page(browser)
     try:
+        pin_6days(page)
         forbidden_ko = r'(여기에|눌러|클릭하|자동으로 계산|할 수 있어요|해 보세요|입력하면)'
         forbidden_any = r'(?i)(\bv1\b|json|NaN|Infinity|undefined|prices\.json)'
         forbidden_en = r'(?i)\b(click here|tap here|just enter|automatically calculate|it\'s easy)\b'
@@ -925,7 +935,7 @@ def t08_i18n_language_currency(browser, c: Checks):
         c.eq(txt(page, '#diffText'), 'Cheaper than A by $10 per visit', 'EN 차이 배너')
         open_more(page)
         c.eq(txt(page, '#listPerA'), '$24', 'EN A 표시 회당가 $24')
-        c.eq(txt(page, '#breakevenText'), 'The A pass needs 8 visits to match the B pass · 2 more', 'EN 손익분기')
+        c.eq(txt(page, '#breakevenText'), "Break-even isn't possible in this period · 2 more", 'EN 손익분기')
         body_en2 = body_text(page)
         c.ok(re.search(forbidden_any, body_en2) is None, f'EN Step 2 v1/json/NaN 등 없음 — {re.search(forbidden_any, body_en2)}')
         c.ok(re.search(forbidden_en, body_en2) is None, f'EN Step 2 튜토리얼 문구 없음 — {re.search(forbidden_en, body_en2)}')
@@ -1018,6 +1028,7 @@ def t08_i18n_language_currency(browser, c: Checks):
                 c.eq(p2.evaluate('document.documentElement.lang'), lang, f'브라우저 언어 {loc} 자동 감지 → {lang}')
                 c.eq(pstate(p2)['currency'], 'JPY' if lang == 'ja' else 'USD', f'{lang} 기본 통화 매핑')
                 c.eq(norm(p2.locator('.cur-prefix').first.inner_text()), cur_sym, f'{lang} 기본 통화 기호 {cur_sym}')
+                pin_6days(p2)
                 confirm(p2)
                 c.eq(txt(p2, '#realPerA'), rA, f'{lang} 기본 진짜 회당가 {rA}')
                 c.eq(p2.evaluate('localStorage.getItem("passcalc.lang")'), None, f'{lang} 자동 감지는 localStorage에 쓰지 않음')
@@ -1178,7 +1189,7 @@ def t10_footer_and_dialogs(browser, c: Checks):
 
 
 def t11_pwa_static(browser, c: Checks):
-    """PWA(매니페스트·아이콘·서비스 워커 캐시 v3-patch·폰트) · hreflang/canonical/OG 메타 · _headers · README."""
+    """PWA(매니페스트·아이콘·서비스 워커 캐시 v4·폰트) · hreflang/canonical/OG 메타 · _headers · README."""
     # --- manifest & icons over HTTP
     status, raw, _ = http_get(BASE + 'manifest.json')
     c.eq(status, 200, 'manifest.json HTTP 200')
@@ -1217,7 +1228,7 @@ def t11_pwa_static(browser, c: Checks):
         st, data, _ = http_get(BASE + rel)
         c.ok(st == 200 and len(data) > 1000, f'{rel} HTTP {st} ({len(data)} bytes)')
     sw_txt = (SITE_DIR / 'sw.js').read_text(encoding='utf-8')
-    c.contains("pass-calendar-v3-patch", sw_txt, 'sw.js CACHE_NAME pass-calendar-v3-patch')
+    c.contains("pass-calendar-v4", sw_txt, 'sw.js CACHE_NAME pass-calendar-v4')
 
     # --- 서비스 워커가 실제 등록되고 앱 셸(폰트 포함)을 사전 캐시하는지 (SW 허용 컨텍스트)
     ctx, page, errs = open_page(browser, block_sw=False)
@@ -1231,11 +1242,11 @@ def t11_pwa_static(browser, c: Checks):
         c.ok(sw_info['active'], '서비스 워커 activated')
         cache_info = page.evaluate("""async () => {
             const keys = await caches.keys();
-            const c = await caches.open('pass-calendar-v3-patch');
+            const c = await caches.open('pass-calendar-v4');
             const reqs = await c.keys();
             return { keys, paths: reqs.map((r) => new URL(r.url).pathname).sort() };
         }""")
-        c.ok('pass-calendar-v3-patch' in cache_info['keys'], '캐시 pass-calendar-v3-patch 생성')
+        c.ok('pass-calendar-v4' in cache_info['keys'], '캐시 pass-calendar-v4 생성')
         for need in ['/index.html', '/styles.css', '/app.js', '/i18n/ko.json', '/i18n/en.json', '/i18n/ja.json',
                      '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png',
                      '/fonts/fonts.css', '/fonts/PretendardVariable.woff2', '/fonts/Inter-700-latin.woff2',
@@ -1333,6 +1344,7 @@ def t12_build_i18n_script(browser, c: Checks):
         # 스타일시트 적용 (Wise 카드 radius 24px)
         radius = page.evaluate("getComputedStyle(document.querySelector('.card-sched')).borderTopLeftRadius")
         c.eq(radius, '24px', '/en/ stylesheet 적용 (카드 radius 24px)')
+        pin_6days(page)
         confirm(page)
         c.eq(txt(page, '#realPerA'), '$40', '/en/ USD $40')
         back(page)
@@ -1434,6 +1446,7 @@ def t13_layout_screenshots(browser, c: Checks):
     # ================= Mobile 390×844 =================
     ctx, page, errs = open_page(browser, width=390, height=844, dpr=2, locale='ko-KR', mobile=True)
     try:
+        pin_6days(page)
         metrics = page.evaluate("""() => ({
             sw: document.documentElement.scrollWidth, iw: window.innerWidth,
             bw: document.body.scrollWidth, sh: document.documentElement.scrollHeight, ih: window.innerHeight,
@@ -1871,6 +1884,214 @@ def t18_mobile_back_history(browser, c: Checks):
     finally:
         safe_close(ctx)
 
+# --------------------------------------------------------------------------- v4
+def t19_wording(browser, c: Checks):
+    """본전 불가 · 기한 내 못 씀 문구 (KO/EN/JA)."""
+    ctx, page, errs = open_page(browser)
+    try:
+        set_dates(page, '2026-12-22', '2026-12-27')  # 6일 → A 4회 남음
+        confirm(page)
+        open_more(page)
+        expected = {
+            'ko': ('기간 안에는 본전 불가 · 2회 더', '기한 내 못 씀', ['소멸', '사용해야']),
+            'en': ("Break-even isn't possible in this period · 2 more", 'not used by expiry', ['unused', 'needs 8 visits']),
+            'ja': ('期間内の損益分岐はできません · あと2回', '期限内に使えない分', ['失効', '回で']),
+        }
+        for lang, (be, waste, banned) in expected.items():
+            if lang != 'ko':
+                choose_lang(page, lang)
+                wait_lang(page, lang)
+            c.eq(txt(page, '#breakevenText'), be, f'{lang} 본전 불가 문구')
+            c.contains(waste, txt(page, '#cardA'), f'{lang} A 행 못 쓰는 횟수 표현')
+            body = body_text(page)
+            for word in banned:
+                c.not_contains(word, body, f'{lang} 이전 표현 없음')
+        choose_lang(page, 'ko')
+        wait_lang(page, 'ko')
+        # 진 쪽의 포함 횟수가 본전 횟수보다 적어도 같은 안내
+        back(page)
+        set_pass(page, 'A', count=6, price=300000)
+        set_pass(page, 'B', count=6, price=240000)
+        confirm(page)
+        open_more(page)
+        c.eq(txt(page, '#breakevenText'), '기간 안에는 본전 불가 · 2회 더', '횟수가 모자란 경우')
+        c.eq(errs, [], '문구 테스트 콘솔 오류 0')
+    finally:
+        safe_close(ctx)
+
+
+def t20_default_period(browser, c: Checks):
+    """기본 예시 기간 90일 · 프리셋은 기간을 바꾸지 않음 · 저장된 입력 우선."""
+    ctx, page, errs = open_page(browser)
+    try:
+        st = pstate(page)
+        start = datetime.fromisoformat(st['start']).date()
+        c.eq(start, datetime.now(KST).date(), '시작일은 오늘')
+        c.eq(st['end'], (start + timedelta(days=89)).isoformat(), '종료일은 오늘+89일')
+        c.eq(txt(page, '.avail-main'), '가능 90일', '가능 90일')
+        for key in ['pilates', 'swim', 'tutor', 'craft', 'pt']:
+            page.locator(f'.preset-btn[data-preset="{key}"]').click()
+            now = pstate(page)
+            c.eq((now['start'], now['end']), (st['start'], st['end']), f'{key} 프리셋은 기간 유지')
+        confirm(page)
+        c.eq(txt(page, '#resultBig'), '₩30,000', '90일 기본값: A 30,000원/회')
+        c.contains('is-winner', attr(page, '#cardA', 'class') or '', '90일 기본값: A 우세')
+        back(page)
+        short = (start + timedelta(days=13)).isoformat()
+        set_dates(page, st['start'], short)
+        page.goto(BASE, wait_until='load')
+        page.wait_for_selector('html.ready')
+        c.eq(pstate(page)['end'], short, '직접 바꾼 기간은 저장값 유지')
+        c.eq(errs, [], '기본 기간 테스트 콘솔 오류 0')
+    finally:
+        safe_close(ctx)
+
+
+class _PagesLikeHandler(http.server.SimpleHTTPRequestHandler):
+    """GitHub Pages 처럼 HTTP 캐시(max-age=600)를 허용한다."""
+
+    def log_message(self, fmt, *args):  # noqa: D401
+        pass
+
+    def end_headers(self):
+        self.send_header('Cache-Control', 'max-age=600')
+        super().end_headers()
+
+
+def _build_site(dst: Path, version: str, old_cache: str | None = None):
+    """현재 사이트를 복사해 version 표식을 단다. old_cache 를 주면 v3 방식의 이전 배포로 만든다."""
+    shutil.rmtree(dst, ignore_errors=True)
+    shutil.copytree(SITE_DIR, dst, ignore=shutil.ignore_patterns('tests', '.git', 'docs', 'dist-i18n'))
+    app = (dst / 'app.js').read_text(encoding='utf-8')
+    if old_cache:
+        sw = (HERE / 'fixtures' / 'sw-v3-patch.js').read_text(encoding='utf-8')
+        (dst / 'sw.js').write_text(sw.replace('pass-calendar-v3-patch', old_cache), encoding='utf-8')
+        app, n = re.subn(r"navigator\.serviceWorker\.addEventListener\('controllerchange'",
+                         "(function () {})('controllerchange'", app)
+        assert n == 1
+    (dst / 'app.js').write_text(app + f"\nwindow.__VER = '{version}';\n", encoding='utf-8')
+    # 배포마다 파일 시각이 달라지도록 해 304 재사용을 막는다.
+    stamp = time.time() + {'old': -3600, 'new': 0, 'next': 3600}[version]
+    for f in dst.rglob('*'):
+        os.utime(f, (stamp, stamp))
+
+
+def _wait_ver(page, version: str) -> bool:
+    end = time.time() + 15
+    while time.time() < end:
+        try:
+            if page.evaluate('window.__VER') == version and page.evaluate(
+                    "document.documentElement.classList.contains('ready')"):
+                return True
+        except Exception:  # 새로고침 중
+            pass
+        page.wait_for_timeout(100)
+    return False
+
+
+def _cache_keys(page) -> list:
+    return sorted(page.evaluate('caches.keys()'))
+
+
+def _upgrade_case(browser, c: Checks, old_cache: str):
+    tmp = Path(tempfile.mkdtemp(prefix='passcal-sw-'))
+    site = tmp / 'site'
+    _build_site(site, 'old', old_cache)
+    srv = _Server(('127.0.0.1', 0), functools.partial(_PagesLikeHandler, directory=str(site)))
+    url = f'http://127.0.0.1:{srv.server_address[1]}/'
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    ctx = browser.new_context(locale='ko-KR', timezone_id='Asia/Seoul')
+    stopped = False
+    try:
+        page = ctx.new_page()
+        loads: list = []
+        page.on('load', lambda _p: loads.append(1))
+        page.goto(url)
+        page.evaluate('navigator.serviceWorker.ready.then(() => true)')
+        page.wait_for_function('!!navigator.serviceWorker.controller')
+        page.reload()
+        c.ok(_wait_ver(page, 'old'), f'{old_cache}: 이전 버전이 SW 제어 중')
+        page.evaluate("caches.open('other-app-v1')")
+        c.eq(_cache_keys(page), sorted(['other-app-v1', old_cache]), f'{old_cache}: 구 캐시 존재')
+
+        _build_site(site, 'new')
+        loads.clear()
+        page.goto(url)
+        c.ok(_wait_ver(page, 'new'), f'{old_cache}: 첫 진입에서 새 버전 표시')
+        page.wait_for_timeout(2500)
+        settled = len(loads)
+        page.wait_for_timeout(1500)
+        c.eq(len(loads), settled, f'{old_cache}: 새로고침 반복 없음')
+        c.ok(settled <= 3, f'{old_cache}: 진입+다시 열기 {settled}회 이내(3)')
+        c.eq(_cache_keys(page), sorted(['other-app-v1', 'pass-calendar-v4']),
+             f'{old_cache}: 구 캐시 삭제 · 다른 앱 캐시 유지')
+        loads.clear()
+        page.reload()
+        c.ok(_wait_ver(page, 'new'), f'{old_cache}: 새로고침에도 새 버전')
+        page.wait_for_timeout(1500)
+        c.eq(len(loads), 1, f'{old_cache}: 수동 새로고침 1회만 로드')
+
+        # 앱 문서가 아닌 이동이 index.html 캐시를 덮어쓰지 않는다.
+        other = ctx.new_page()
+        other.goto(url + 'README.md')
+        other.close()
+
+        srv.shutdown()
+        srv.server_close()
+        stopped = True
+        page.reload()
+        c.ok(_wait_ver(page, 'new'), f'{old_cache}: 오프라인(서버 중단)에서도 새 버전 열림')
+        c.eq(txt(page, '#stepTag'), '1 / 2', f'{old_cache}: 오프라인 화면 정상')
+    finally:
+        safe_close(ctx)
+        if not stopped:
+            srv.shutdown()
+            srv.server_close()
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def t21_sw_upgrade(browser, c: Checks):
+    """이전 SW 캐시 → v4 교체, controllerchange 1회 새로고침, 첫 방문 무새로고침."""
+    for old_cache in ['pass-calendar-v3-patch', 'pass-calendar-v2-wise']:
+        _upgrade_case(browser, c, old_cache)
+
+    # 첫 방문은 새로고침하지 않고, v4 → 다음 버전은 app.js 가 1회만 새로고침한다.
+    tmp = Path(tempfile.mkdtemp(prefix='passcal-sw-'))
+    site = tmp / 'site'
+    _build_site(site, 'new')
+    srv = _Server(('127.0.0.1', 0), functools.partial(_PagesLikeHandler, directory=str(site)))
+    url = f'http://127.0.0.1:{srv.server_address[1]}/'
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    ctx = browser.new_context(locale='ko-KR', timezone_id='Asia/Seoul')
+    try:
+        page = ctx.new_page()
+        loads: list = []
+        page.on('load', lambda _p: loads.append(1))
+        page.goto(url)
+        page.wait_for_function('!!navigator.serviceWorker.controller')
+        page.wait_for_timeout(2000)
+        c.eq(len(loads), 1, '첫 방문은 새로고침 없음')
+        c.eq(page.evaluate("sessionStorage.getItem('pc.swReloaded')"), None, '첫 방문 가드 키 없음')
+
+        page.reload()
+        _wait_ver(page, 'new')
+        _build_site(site, 'next')
+        sw = site / 'sw.js'
+        sw.write_text(sw.read_text(encoding='utf-8').replace("'pass-calendar-v4'", "'pass-calendar-v4-next'"),
+                      encoding='utf-8')
+        loads.clear()
+        page.evaluate('navigator.serviceWorker.getRegistration().then((r) => r.update())')
+        c.ok(_wait_ver(page, 'next'), 'controllerchange 후 다음 버전 자동 표시')
+        page.wait_for_timeout(2000)
+        c.eq(len(loads), 1, '자동 새로고침 정확히 1회')
+        c.eq(page.evaluate("sessionStorage.getItem('pc.swReloaded')"), '1', '세션 가드 기록')
+        c.eq(_cache_keys(page), ['pass-calendar-v4-next'], '이전 v4 캐시 삭제')
+    finally:
+        safe_close(ctx)
+        srv.shutdown()
+        srv.server_close()
+        shutil.rmtree(tmp, ignore_errors=True)
+
 
 TESTS = [
     ('01 기본 시나리오 — Step1 입력 → 확인 → Step2 결과: 10회 30만 vs 6회 24만 · 가능 6일 → B 승 · 10,000원 절약', t01_default_scenario),
@@ -1883,7 +2104,7 @@ TESTS = [
     ('08 KO→EN→JA 언어·통화 전환 · 자동 감지 · 금지 문구 비노출', t08_i18n_language_currency),
     ('09 종목별 프리셋 5종 (이름·가격·횟수만 채움)', t09_presets),
     ('10 Step2 자세히 보기: 면책 2줄 · 개인정보처리방침/이용약관/문의 다이얼로그', t10_footer_and_dialogs),
-    ('11 PWA(매니페스트·아이콘·서비스 워커 캐시 v3-patch·폰트) · 메타 · _headers · README', t11_pwa_static),
+    ('11 PWA(매니페스트·아이콘·서비스 워커 캐시 v4·폰트) · 메타 · _headers · README', t11_pwa_static),
     ('12 build_i18n.py 정적 다국어 페이지 생성(선택 기능)', t12_build_i18n_script),
     ('13 390×844 모바일 / 1280×800 데스크톱 Step1·Step2 레이아웃 · 가로 스크롤 0 · ₩ 글리프 · 콘솔 오류 0 · 스크린샷', t13_layout_screenshots),
     ('14 2스텝 전환 — 확인 → Step2 표시 → ← 다시 입력 → Step1 복귀·값 유지·재확인 갱신', t14_two_step_transition),
@@ -1891,6 +2112,9 @@ TESTS = [
     ('16 모바일 터치 타깃 확대(달력 셀·요일·종목 칩·날짜 입력·추가 설정 등 ≥ 40px) · 440px 확인', t16_touch_targets),
     ('17 추가 설정 접이식(주당 최대·만료일) · 계산 반영 · URL/localStorage 복원', t17_optional_settings_fold),
     ('18 모바일 뒤로가기(2 / 2 → 1 / 2) · 앞으로가기 · ← 다시 입력 동선', t18_mobile_back_history),
+    ('19 본전 불가 · 기한 내 못 씀 문구 KO/EN/JA', t19_wording),
+    ('20 기본 예시 기간 90일 · 프리셋 기간 유지 · 저장값 우선', t20_default_period),
+    ('21 서비스 워커 교체 — v3·v2 캐시 → v4, 자동 새로고침 1회, 첫 방문 무새로고침, 오프라인', t21_sw_upgrade),
 ]
 
 

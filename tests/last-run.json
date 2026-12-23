@@ -1,16 +1,16 @@
 {
-  "generated_at": "2026-12-23T10:07:25+09:00",
-  "duration_seconds": 36.28,
-  "site_dir": "/workspace/work/pass-calendar",
-  "screenshot_dir": "/workspace/downloads/pass-calendar/screenshots",
+  "generated_at": "2026-12-23T12:43:32+09:00",
+  "duration_seconds": 65.85,
+  "site_dir": "/home/user/pass-calendar",
+  "screenshot_dir": "/tmp/claude-0/s/864572614394/scratchpad/final-shots",
   "tests": [
     {
       "name": "01 기본 시나리오 — Step1 입력 → 확인 → Step2 결과: 10회 30만 vs 6회 24만 · 가능 6일 → B 승 · 10,000원 절약",
       "status": "PASS",
-      "passed": 63,
+      "passed": 64,
       "failed": 0,
-      "total": 63,
-      "seconds": 1.31,
+      "total": 64,
+      "seconds": 1.08,
       "failures": []
     },
     {
@@ -19,7 +19,7 @@
       "passed": 43,
       "failed": 0,
       "total": 43,
-      "seconds": 2.05,
+      "seconds": 2.04,
       "failures": []
     },
     {
@@ -28,7 +28,7 @@
       "passed": 45,
       "failed": 0,
       "total": 45,
-      "seconds": 0.9,
+      "seconds": 1.07,
       "failures": []
     },
     {
@@ -37,7 +37,7 @@
       "passed": 25,
       "failed": 0,
       "total": 25,
-      "seconds": 0.99,
+      "seconds": 1.15,
       "failures": []
     },
     {
@@ -46,7 +46,7 @@
       "passed": 38,
       "failed": 0,
       "total": 38,
-      "seconds": 1.7,
+      "seconds": 1.96,
       "failures": []
     },
     {
@@ -55,7 +55,7 @@
       "passed": 42,
       "failed": 0,
       "total": 42,
-      "seconds": 2.35,
+      "seconds": 2.54,
       "failures": []
     },
     {
@@ -64,7 +64,7 @@
       "passed": 50,
       "failed": 0,
       "total": 50,
-      "seconds": 3.3,
+      "seconds": 3.49,
       "failures": []
     },
     {
@@ -73,7 +73,7 @@
       "passed": 92,
       "failed": 0,
       "total": 92,
-      "seconds": 3.77,
+      "seconds": 4.35,
       "failures": []
     },
     {
@@ -82,7 +82,7 @@
       "passed": 106,
       "failed": 0,
       "total": 106,
-      "seconds": 2.96,
+      "seconds": 3.21,
       "failures": []
     },
     {
@@ -91,16 +91,16 @@
       "passed": 26,
       "failed": 0,
       "total": 26,
-      "seconds": 1.77,
+      "seconds": 1.86,
       "failures": []
     },
     {
-      "name": "11 PWA(매니페스트·아이콘·서비스 워커 캐시 v3-patch·폰트) · 메타 · _headers · README",
+      "name": "11 PWA(매니페스트·아이콘·서비스 워커 캐시 v4·폰트) · 메타 · _headers · README",
       "status": "PASS",
       "passed": 91,
       "failed": 0,
       "total": 91,
-      "seconds": 0.3,
+      "seconds": 0.36,
       "failures": []
     },
     {
@@ -109,7 +109,7 @@
       "passed": 30,
       "failed": 0,
       "total": 30,
-      "seconds": 1.06,
+      "seconds": 1.27,
       "failures": []
     },
     {
@@ -118,7 +118,7 @@
       "passed": 60,
       "failed": 0,
       "total": 60,
-      "seconds": 5.68,
+      "seconds": 6.15,
       "failures": []
     },
     {
@@ -127,7 +127,7 @@
       "passed": 56,
       "failed": 0,
       "total": 56,
-      "seconds": 1.11,
+      "seconds": 1.28,
       "failures": []
     },
     {
@@ -136,7 +136,7 @@
       "passed": 25,
       "failed": 0,
       "total": 25,
-      "seconds": 1.21,
+      "seconds": 1.43,
       "failures": []
     },
     {
@@ -145,7 +145,7 @@
       "passed": 17,
       "failed": 0,
       "total": 17,
-      "seconds": 1.81,
+      "seconds": 2.06,
       "failures": []
     },
     {
@@ -154,7 +154,7 @@
       "passed": 30,
       "failed": 0,
       "total": 30,
-      "seconds": 1.23,
+      "seconds": 1.44,
       "failures": []
     },
     {
@@ -163,15 +163,42 @@
       "passed": 15,
       "failed": 0,
       "total": 15,
-      "seconds": 0.85,
+      "seconds": 1.04,
+      "failures": []
+    },
+    {
+      "name": "19 본전 불가 · 기한 내 못 씀 문구 KO/EN/JA",
+      "status": "PASS",
+      "passed": 14,
+      "failed": 0,
+      "total": 14,
+      "seconds": 1.76,
+      "failures": []
+    },
+    {
+      "name": "20 기본 예시 기간 90일 · 프리셋 기간 유지 · 저장값 우선",
+      "status": "PASS",
+      "passed": 12,
+      "failed": 0,
+      "total": 12,
+      "seconds": 0.96,
+      "failures": []
+    },
+    {
+      "name": "21 서비스 워커 교체 — v3·v2 캐시 → v4, 자동 새로고침 1회, 첫 방문 무새로고침, 오프라인",
+      "status": "PASS",
+      "passed": 26,
+      "failed": 0,
+      "total": 26,
+      "seconds": 24.51,
       "failures": []
     }
   ],
   "summary": {
-    "tests_passed": 18,
-    "tests_total": 18,
-    "checks_passed": 854,
-    "checks_total": 854,
+    "tests_passed": 21,
+    "tests_total": 21,
+    "checks_passed": 907,
+    "checks_total": 907,
     "checks_failed": 0
   }
 }
