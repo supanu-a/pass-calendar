@@ -200,6 +200,7 @@ def set_pass(page, letter: str, name=None, price=None, count=None, expiry=None):
     if count is not None:
         page.locator(f'#count{L}').fill(str(count))
     if expiry is not None:
+        open_opts(page)
         page.locator(f'#expiry{L}').fill(expiry)
     page.wait_for_timeout(30)
 
@@ -278,6 +279,19 @@ def open_more(page):
         page.wait_for_timeout(50)
 
 
+def open_opts(page):
+    """Step 1 의 '추가 설정' 접이식 펼치기 (주당 최대 · A/B 만료일)."""
+    if not page.locator('#optFold').evaluate('el => el.open'):
+        page.locator('#optFold summary').click()
+        page.wait_for_timeout(60)
+
+
+def close_opts(page):
+    if page.locator('#optFold').evaluate('el => el.open'):
+        page.locator('#optFold summary').click()
+        page.wait_for_timeout(60)
+
+
 # --------------------------------------------------------------------------- tests
 def t01_default_scenario(browser, c: Checks):
     """기본 시나리오: Step 1 입력 → 확인 → Step 2 결과. 10회 30만 vs 6회 24만 · 가능 6일
@@ -349,10 +363,13 @@ def t01_default_scenario(browser, c: Checks):
         c.eq(txt(page, '#listPerB'), '₩40,000', 'B 표시 회당가 ₩40,000')
         c.eq(txt(page, '#detailNameA'), '10회권', '내역 A 이름')
         c.eq(txt(page, '#detailNameB'), '6회권', '내역 B 이름')
-        c.eq(txt(page, '#depletionB'), '12월 27일', 'B 예상 소진일 12월 27일')
+        start_d = d0.date()
+        end_d = d1.date()
+        ko_day = lambda d: f'{d.month}월 {d.day}일'
+        c.eq(txt(page, '#depletionB'), ko_day(end_d), f'B 예상 소진일 {ko_day(end_d)}')
         c.eq(txt(page, '#depletionA'), '기간 내 소진 불가', 'A 는 기간 내 소진 불가(10회 중 6회만 가능)')
-        c.contains('12월 22일', txt(page, '#datesB'), 'B 사용 예정일 시작 12월 22일')
-        c.contains('12월 27일', txt(page, '#datesB'), 'B 사용 예정일 끝 12월 27일')
+        c.contains(ko_day(start_d), txt(page, '#datesB'), f'B 사용 예정일 시작 {ko_day(start_d)}')
+        c.contains(ko_day(end_d), txt(page, '#datesB'), f'B 사용 예정일 끝 {ko_day(end_d)}')
         c.eq(txt(page, '#breakevenText'), 'A안은 8회 사용해야 B안과 본전 · 2회 더', '손익분기 문구 A안 8회 · 2회 더')
 
         # 계산 API
@@ -522,6 +539,7 @@ def t04_weekly_cap_and_weekdays(browser, c: Checks):
         c.eq(txt(page, '.avail-main'), '가능 14일', '2주 전부 가능 = 14일')
 
         # 주당 최대 2 → 주당 2일 × 2주 = 4일
+        open_opts(page)
         page.locator('#weeklyCap').fill('2')
         page.wait_for_timeout(40)
         c.eq(pstate(page)['cap'], 2, '주당 제한 상태 2')
@@ -745,6 +763,7 @@ def t07_url_copy_restore(browser, c: Checks):
         # 월(1) 화(2) 수(3) 목(4) 금(5) 토(6) 일(7) → 수·일 끄기
         page.locator('.weekday-btn[data-wd="3"]').click()
         page.locator('.weekday-btn[data-wd="7"]').click()
+        open_opts(page)
         page.locator('#weeklyCap').fill('2')
         page.wait_for_timeout(40)
         # 제외일: 2026-12-25(금), 2026-12-31(목) — 둘 다 가능 요일
@@ -1159,7 +1178,7 @@ def t10_footer_and_dialogs(browser, c: Checks):
 
 
 def t11_pwa_static(browser, c: Checks):
-    """PWA(매니페스트·아이콘·서비스 워커 캐시 v2-wise·폰트) · hreflang/canonical/OG 메타 · _headers · README."""
+    """PWA(매니페스트·아이콘·서비스 워커 캐시 v3-patch·폰트) · hreflang/canonical/OG 메타 · _headers · README."""
     # --- manifest & icons over HTTP
     status, raw, _ = http_get(BASE + 'manifest.json')
     c.eq(status, 200, 'manifest.json HTTP 200')
@@ -1198,7 +1217,7 @@ def t11_pwa_static(browser, c: Checks):
         st, data, _ = http_get(BASE + rel)
         c.ok(st == 200 and len(data) > 1000, f'{rel} HTTP {st} ({len(data)} bytes)')
     sw_txt = (SITE_DIR / 'sw.js').read_text(encoding='utf-8')
-    c.contains("pass-calendar-v2-wise", sw_txt, 'sw.js CACHE_NAME pass-calendar-v2-wise')
+    c.contains("pass-calendar-v3-patch", sw_txt, 'sw.js CACHE_NAME pass-calendar-v3-patch')
 
     # --- 서비스 워커가 실제 등록되고 앱 셸(폰트 포함)을 사전 캐시하는지 (SW 허용 컨텍스트)
     ctx, page, errs = open_page(browser, block_sw=False)
@@ -1212,11 +1231,11 @@ def t11_pwa_static(browser, c: Checks):
         c.ok(sw_info['active'], '서비스 워커 activated')
         cache_info = page.evaluate("""async () => {
             const keys = await caches.keys();
-            const c = await caches.open('pass-calendar-v2-wise');
+            const c = await caches.open('pass-calendar-v3-patch');
             const reqs = await c.keys();
             return { keys, paths: reqs.map((r) => new URL(r.url).pathname).sort() };
         }""")
-        c.ok('pass-calendar-v2-wise' in cache_info['keys'], '캐시 pass-calendar-v2-wise 생성')
+        c.ok('pass-calendar-v3-patch' in cache_info['keys'], '캐시 pass-calendar-v3-patch 생성')
         for need in ['/index.html', '/styles.css', '/app.js', '/i18n/ko.json', '/i18n/en.json', '/i18n/ja.json',
                      '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png',
                      '/fonts/fonts.css', '/fonts/PretendardVariable.woff2', '/fonts/Inter-700-latin.woff2',
@@ -1626,6 +1645,233 @@ def t14_two_step_transition(browser, c: Checks):
         safe_close(ctx)
 
 
+def t15_date_format_iso(browser, c: Checks):
+    """한국어·일본어 화면 날짜 yyyy-mm-dd 통일 · 영어는 네이티브 유지 · 값·aria 동기화."""
+    SHOT_DIR.mkdir(parents=True, exist_ok=True)
+    ctx, page, errs = open_page(browser, width=390, height=844, dpr=2, locale='ko-KR', mobile=True)
+    try:
+        set_dates(page, '2026-12-22', '2026-12-27')
+        c.eq(txt(page, '#startDateText'), '2026-12-22', 'KO 시작일 표시 yyyy-mm-dd')
+        c.eq(txt(page, '#endDateText'), '2026-12-27', 'KO 종료일 표시 yyyy-mm-dd')
+        c.ok(page.locator('#startDateText').is_visible(), 'KO 날짜 텍스트 표시')
+        c.ok(page.locator('#endDateText').is_visible(), 'KO 종료일 텍스트 표시')
+        c.contains('iso', attr(page, '[data-date-field]', 'class') or '', 'KO date-field iso 클래스')
+        c.eq(page.locator('#startDate').input_value(), '2026-12-22', '시작일 input 값 유지')
+        c.eq(page.locator('#endDate').input_value(), '2026-12-27', '종료일 input 값 유지')
+        for sel in ('#startDateText', '#endDateText'):
+            tt = txt(page, sel)
+            c.ok('/' not in tt and '.' not in tt, f'{sel} 미국식 구분자 없음 ({tt})')
+        # 달력 셀 aria-label 도 ISO
+        c.contains('2026-12-22', attr(page, '.cal-day[data-date="2026-12-22"]', 'aria-label') or '', '달력 셀 aria-label ISO 날짜')
+        # 빈 만료일은 YYYY-MM-DD 플레이스홀더 (접힌 상태에서도 텍스트는 동기화됨)
+        c.eq(txt(page, '#expiryAText'), 'YYYY-MM-DD', '빈 만료일 플레이스홀더 YYYY-MM-DD')
+        c.contains('is-empty', attr(page, '#expiryAText', 'class') or '', '빈 만료일 is-empty 클래스')
+        # 만료일 입력 → yyyy-mm-dd 표시
+        open_opts(page)
+        page.locator('#expiryA').fill('2026-12-24')
+        page.wait_for_timeout(60)
+        c.eq(txt(page, '#expiryAText'), '2026-12-24', 'KO 만료일 표시 yyyy-mm-dd')
+        c.not_contains('is-empty', attr(page, '#expiryAText', 'class') or '', '값이 있으면 is-empty 아님')
+        page.screenshot(path=str(SHOT_DIR / 'wise-mobile-390-step1-optopen.png'))
+        c.ok((SHOT_DIR / 'wise-mobile-390-step1-optopen.png').stat().st_size > 20000, '390 추가 설정 펼침 스크린샷 저장')
+        close_opts(page)
+        # 날짜 변경 → 표시 갱신
+        page.locator('#startDate').fill('2027-01-05')
+        page.wait_for_timeout(60)
+        c.eq(txt(page, '#startDateText'), '2027-01-05', '시작일 변경 시 표시 갱신')
+        c.eq(txt(page, '#endDateText'), '2027-01-05', '종료일 자동 보정 표시 갱신')
+        # 영어: 네이티브 로케일 표시 유지 (커스텀 텍스트 숨김)
+        choose_lang(page, 'en')
+        wait_lang(page, 'en')
+        c.not_contains('iso', attr(page, '[data-date-field]', 'class') or '', 'EN date-field iso 해제')
+        c.ok(page.locator('#startDateText').is_hidden(), 'EN 커스텀 날짜 텍스트 숨김')
+        c.ok(page.locator('#startDate').is_visible(), 'EN 네이티브 날짜 입력 노출')
+        c.eq(page.locator('#startDate').input_value(), '2027-01-05', 'EN 전환 후 시작일 값 유지')
+        # 일본어: 다시 yyyy-mm-dd
+        choose_lang(page, 'ja')
+        wait_lang(page, 'ja')
+        c.contains('iso', attr(page, '[data-date-field]', 'class') or '', 'JA date-field iso 클래스')
+        c.eq(txt(page, '#startDateText'), '2027-01-05', 'JA 날짜 표시 yyyy-mm-dd')
+        choose_lang(page, 'ko')
+        wait_lang(page, 'ko')
+        c.eq(txt(page, '#startDateText'), '2027-01-05', 'KO 복귀 날짜 표시 유지')
+        c.eq(errs, [], '날짜 형식 테스트 콘솔 오류 0')
+    finally:
+        safe_close(ctx)
+
+
+def t16_touch_targets(browser, c: Checks):
+    """모바일 터치 타깃 확대 (달력 셀·요일·종목 칩·날짜 입력·추가 설정·탭 등) · 440px 뷰포트."""
+    SHOT_DIR.mkdir(parents=True, exist_ok=True)
+    ctx, page, errs = open_page(browser, width=390, height=844, dpr=2, locale='ko-KR', mobile=True)
+    try:
+        def bbox(sel):
+            return page.locator(sel).first.bounding_box()
+
+        cell = bbox('.cal-day.ok')
+        c.ok(cell is not None and cell['height'] >= 40 and cell['width'] >= 40,
+             f'달력 셀 터치 타깃 ≥ 40px (실측 {cell["width"]:.1f}×{cell["height"]:.1f})')
+        wd = bbox('.weekday-btn')
+        c.ok(wd is not None and wd['height'] >= 40 and wd['width'] >= 40,
+             f'요일 버튼 ≥ 40px (실측 {wd["width"]:.1f}×{wd["height"]:.1f})')
+        pr = bbox('.preset-btn')
+        c.ok(pr is not None and pr['height'] >= 40 and pr['width'] >= 40,
+             f'종목 칩 ≥ 40px (실측 {pr["width"]:.1f}×{pr["height"]:.1f})')
+        df = bbox('.date-field')
+        c.ok(df is not None and df['height'] >= 40,
+             f'날짜 입력 터치 영역 ≥ 40px (실측 높이 {df["height"]:.1f})')
+        df2 = page.locator('.date-field').nth(1).bounding_box()
+        c.ok(df2 is not None and df2['height'] >= 40, f'종료일 입력 터치 영역 ≥ 40px ({df2["height"]:.1f})')
+        op = bbox('#optFold summary')
+        c.ok(op is not None and op['height'] >= 40 and op['width'] >= 40,
+             f'추가 설정 요약 ≥ 40px (실측 {op["width"]:.1f}×{op["height"]:.1f})')
+        nav = bbox('#calPrev')
+        c.ok(nav is not None and nav['height'] >= 40 and nav['width'] >= 40,
+             f'달력 월 이동 버튼 ≥ 40px (실측 {nav["width"]:.1f}×{nav["height"]:.1f})')
+        lg = bbox('#langMenuBtn')
+        c.ok(lg is not None and lg['height'] >= 36 and lg['width'] >= 40,
+             f'언어 메뉴 버튼 ≥ 36px (실측 {lg["width"]:.1f}×{lg["height"]:.1f})')
+        cta = bbox('#confirmBtn')
+        c.ok(cta is not None and cta['height'] >= 48, f'확인 버튼 높이 48px↑ ({cta["height"]:.1f})')
+        # 추가 설정 패널 안: 주당 최대·만료일 44px
+        open_opts(page)
+        cap = bbox('#weeklyCap')
+        exp = bbox('#expiryA')
+        c.ok(cap is not None and cap['height'] >= 44, f'주당 최대 입력 44px↑ ({cap["height"]:.1f})')
+        c.ok(exp is not None and exp['height'] >= 44, f'만료일 입력 44px↑ ({exp["height"]:.1f})')
+        close_opts(page)
+        # 440px 모바일 뷰포트: 가로 스크롤 0 · 터치 크기 유지 · 스크린샷
+        page.set_viewport_size({'width': 440, 'height': 844})
+        page.wait_for_timeout(120)
+        sw = page.evaluate('[document.documentElement.scrollWidth, window.innerWidth]')
+        c.ok(sw[0] <= sw[1], f'440px 가로 스크롤 없음 ({sw[0]} ≤ {sw[1]})')
+        cell440 = bbox('.cal-day.ok')
+        c.ok(cell440 is not None and cell440['height'] >= 40 and cell440['width'] >= 44,
+             f'440px 달력 셀 ≥ 44px ({cell440["width"]:.1f}×{cell440["height"]:.1f})')
+        open_opts(page)
+        page.wait_for_timeout(100)
+        page.screenshot(path=str(SHOT_DIR / 'wise-mobile-440-step1-optopen.png'))
+        c.ok((SHOT_DIR / 'wise-mobile-440-step1-optopen.png').stat().st_size > 20000, '440 추가 설정 펼침 스크린샷 저장')
+        close_opts(page)
+        page.screenshot(path=str(SHOT_DIR / 'wise-mobile-440-step1.png'))
+        # Step 2 자세히 보기 펼침 상태 440 스크린샷
+        confirm(page)
+        page.wait_for_timeout(300)
+        open_more(page)
+        page.wait_for_timeout(200)
+        sw2 = page.evaluate('[document.documentElement.scrollWidth, window.innerWidth]')
+        c.ok(sw2[0] <= sw2[1], '440px Step2 자세히 보기 펼침 가로 스크롤 없음')
+        page.screenshot(path=str(SHOT_DIR / 'wise-mobile-440-step2-details.png'), full_page=True)
+        c.ok((SHOT_DIR / 'wise-mobile-440-step2-details.png').stat().st_size > 20000, '440 자세히 보기 스크린샷 저장')
+        c.eq(errs, [], '터치 타깃 테스트 콘솔 오류 0')
+    finally:
+        safe_close(ctx)
+
+
+def t17_optional_settings_fold(browser, c: Checks):
+    """추가 설정 접이식: 기본 접힘 · 펼치면 주당 최대/만료일 · 계산 반영 · URL/localStorage 복원."""
+    ctx, page, errs = open_page(browser, width=390, height=844, dpr=2, locale='ko-KR', mobile=True)
+    try:
+        c.eq(page.locator('#optFold').evaluate('el => el.open'), False, '추가 설정 기본 접힘')
+        c.ok(page.locator('#optPanel').is_hidden(), '추가 설정 패널 기본 숨김')
+        c.ok(page.locator('#weeklyCap').is_hidden(), '접힌 상태에서 주당 최대 숨김')
+        c.ok(page.locator('#expiryA').is_hidden(), '접힌 상태에서 만료일 숨김')
+        b1 = body_text(page)
+        c.not_contains('주당 최대', b1, '접힌 첫 화면에 주당 최대 비노출')
+        c.not_contains('만료일', b1, '접힌 첫 화면에 만료일 비노출')
+        # 펼치기
+        page.locator('#optFold summary').click()
+        page.wait_for_timeout(100)
+        c.eq(page.locator('#optFold').evaluate('el => el.open'), True, '추가 설정 펼침')
+        c.ok(page.locator('#optPanel').is_visible(), '추가 설정 패널 노출')
+        c.ok(page.locator('#weeklyCap').is_visible() and page.locator('#expiryA').is_visible(), '주당 최대·만료일 노출')
+        c.eq(txt(page, '#optFold summary'), '추가 설정', '추가 설정 요약 문구')
+        sw = page.evaluate('[document.documentElement.scrollWidth, window.innerWidth]')
+        c.ok(sw[0] <= sw[1], f'펼친 상태 가로 스크롤 없음 ({sw[0]} ≤ {sw[1]})')
+        # 접기
+        page.locator('#optFold summary').click()
+        page.wait_for_timeout(100)
+        c.ok(page.locator('#optPanel').is_hidden(), '다시 접으면 패널 숨김')
+        c.eq(page.locator('#optFold').evaluate('el => el.open'), False, '추가 설정 접힘')
+        # 펼쳐서 값 설정: 12-22~12-27 · 주당 2 · A 만료 12-24
+        set_dates(page, '2026-12-22', '2026-12-27')
+        open_opts(page)
+        page.locator('#weeklyCap').fill('2')
+        page.locator('#expiryA').fill('2026-12-24')
+        page.wait_for_timeout(60)
+        st = pstate(page)
+        c.eq(st['cap'], 2, '주당 최대 2 상태')
+        c.eq(st['passes']['A']['expiry'], '2026-12-24', 'A 만료일 2026-12-24 상태')
+        c.eq(txt(page, '.avail-main'), '가능 2일', '주당 2회 × 1주 = 가능 2일')
+        url = page.evaluate('window.PassCalc.getShareUrl()')
+        c.contains('cap=2', url, '공유 URL cap=2')
+        c.contains('ae=2026-12-24', url, '공유 URL ae=2026-12-24')
+        # 계산 반영: A 300,000÷2=150,000 · B 240,000÷2=120,000 → B 승 30,000
+        confirm(page)
+        c.eq(txt(page, '#usableA'), '2회', 'A 실제 사용 2회 (주당 제한)')
+        c.eq(txt(page, '#realPerA'), '₩150,000', 'A 300,000÷2 = ₩150,000')
+        c.eq(txt(page, '#realPerB'), '₩120,000', 'B 240,000÷2 = ₩120,000')
+        c.eq(txt(page, '#diffText'), 'A안보다 회당 ₩30,000 더 저렴', 'B 승 ₩30,000 더 저렴')
+        back(page)
+        c.eq(page.locator('#weeklyCap').input_value(), '2', '복귀 후 주당 최대 값 유지')
+        c.eq(page.locator('#expiryA').input_value(), '2026-12-24', '복귀 후 만료일 값 유지')
+        # localStorage 복원: 쿼리 없는 새 페이지
+        p2 = ctx.new_page()
+        p2_errs = []
+        p2.on('pageerror', lambda e: p2_errs.append(str(e)))
+        p2.goto(BASE, wait_until='load')
+        p2.wait_for_selector('html.ready', timeout=10000)
+        p2.wait_for_timeout(100)
+        st2 = pstate(p2)
+        c.eq(st2['cap'], 2, 'localStorage 복원 주당 최대 2')
+        c.eq(st2['passes']['A']['expiry'], '2026-12-24', 'localStorage 복원 A 만료일')
+        c.eq(st2['start'], '2026-12-22', 'localStorage 복원 시작일')
+        c.eq(st2['end'], '2026-12-27', 'localStorage 복원 종료일')
+        c.eq(p2_errs, [], '복원 페이지 예외 0')
+        p2.close()
+        c.eq(errs, [], '추가 설정 테스트 콘솔 오류 0')
+    finally:
+        safe_close(ctx)
+
+
+def t18_mobile_back_history(browser, c: Checks):
+    """모바일 뒤로가기(2 / 2 → 1 / 2) · 앞으로가기 · ← 다시 입력 버튼 동선."""
+    ctx, page, errs = open_page(browser, width=390, height=844, dpr=2, locale='ko-KR', mobile=True)
+    try:
+        set_dates(page, '2026-12-22', '2026-12-27')
+        confirm(page)
+        c.eq(step(page), 'result', '확인 후 결과 화면')
+        # 브라우저 뒤로가기 → Step 1
+        page.go_back()
+        page.wait_for_function("window.PassCalc.getStep() === 'input'", timeout=4000)
+        page.wait_for_timeout(80)
+        c.eq(step(page), 'input', '브라우저 뒤로가기 → Step 1')
+        c.ok(page.locator('#step1').is_visible() and page.locator('#step2').is_hidden(), '뒤로가기 후 Step 1 표시')
+        c.eq(page.locator('#startDate').input_value(), '2026-12-22', '뒤로가기 후 입력값 유지')
+        c.eq(txt(page, '#stepTag'), '1 / 2', '뒤로가기 후 단계 표시 1 / 2')
+        # 앞으로가기 → 결과 화면 유지
+        page.go_forward()
+        page.wait_for_function("window.PassCalc.getStep() === 'result'", timeout=4000)
+        page.wait_for_timeout(80)
+        c.eq(step(page), 'result', '앞으로가기 → 결과 화면')
+        c.eq(txt(page, '#resultBig'), '₩40,000', '앞으로가기 결과 유지 ₩40,000')
+        page.go_back()
+        page.wait_for_function("window.PassCalc.getStep() === 'input'", timeout=4000)
+        page.wait_for_timeout(60)
+        # 수정 → 재확인 → UI 다시 입력 버튼
+        page.locator('#priceA').fill('360000')
+        page.wait_for_timeout(40)
+        confirm(page)
+        c.eq(txt(page, '#diffText'), 'A안보다 회당 ₩20,000 더 저렴', '수정 후 재확인 결과 갱신')
+        back(page)
+        c.eq(step(page), 'input', 'UI 다시 입력 → Step 1')
+        c.eq(page.locator('#priceA').input_value(), '360,000', '다시 입력 후 수정값 유지')
+        no_nan_check(c, page, '뒤로가기')
+        c.eq(errs, [], '뒤로가기 테스트 콘솔 오류 0')
+    finally:
+        safe_close(ctx)
+
+
 TESTS = [
     ('01 기본 시나리오 — Step1 입력 → 확인 → Step2 결과: 10회 30만 vs 6회 24만 · 가능 6일 → B 승 · 10,000원 절약', t01_default_scenario),
     ('02 가능일 0일 — 모든 날 제외/모든 요일 끔 → 계산 불가 · NaN/Infinity 없음', t02_zero_days),
@@ -1637,10 +1883,14 @@ TESTS = [
     ('08 KO→EN→JA 언어·통화 전환 · 자동 감지 · 금지 문구 비노출', t08_i18n_language_currency),
     ('09 종목별 프리셋 5종 (이름·가격·횟수만 채움)', t09_presets),
     ('10 Step2 자세히 보기: 면책 2줄 · 개인정보처리방침/이용약관/문의 다이얼로그', t10_footer_and_dialogs),
-    ('11 PWA(매니페스트·아이콘·서비스 워커 캐시 v2-wise·폰트) · 메타 · _headers · README', t11_pwa_static),
+    ('11 PWA(매니페스트·아이콘·서비스 워커 캐시 v3-patch·폰트) · 메타 · _headers · README', t11_pwa_static),
     ('12 build_i18n.py 정적 다국어 페이지 생성(선택 기능)', t12_build_i18n_script),
     ('13 390×844 모바일 / 1280×800 데스크톱 Step1·Step2 레이아웃 · 가로 스크롤 0 · ₩ 글리프 · 콘솔 오류 0 · 스크린샷', t13_layout_screenshots),
     ('14 2스텝 전환 — 확인 → Step2 표시 → ← 다시 입력 → Step1 복귀·값 유지·재확인 갱신', t14_two_step_transition),
+    ('15 한국어·일본어 날짜 표시 yyyy-mm-dd 통일 · 영어 네이티브 유지 · 값 동기화', t15_date_format_iso),
+    ('16 모바일 터치 타깃 확대(달력 셀·요일·종목 칩·날짜 입력·추가 설정 등 ≥ 40px) · 440px 확인', t16_touch_targets),
+    ('17 추가 설정 접이식(주당 최대·만료일) · 계산 반영 · URL/localStorage 복원', t17_optional_settings_fold),
+    ('18 모바일 뒤로가기(2 / 2 → 1 / 2) · 앞으로가기 · ← 다시 입력 동선', t18_mobile_back_history),
 ]
 
 

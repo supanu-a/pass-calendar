@@ -2,7 +2,7 @@
    - App shell: cache-first, refreshed when CACHE_NAME changes.
    - Page navigations: network-first so a fresh deploy is picked up immediately.
    - Only same-origin GET requests are handled. */
-const CACHE_NAME = 'pass-calendar-v2-wise';
+const CACHE_NAME = 'pass-calendar-v3-patch';
 const SHELL = [
   './',
   './index.html',

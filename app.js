@@ -426,6 +426,11 @@
 
     el.start = $('#startDate');
     el.end = $('#endDate');
+    el.startText = $('#startDateText');
+    el.endText = $('#endDateText');
+    el.dateFields = $$('[data-date-field]');
+    el.optFold = $('#optFold');
+    el.optPanel = $('#optPanel');
     el.cap = $('#weeklyCap');
     el.capUnit = $('#capUnit');
     el.availBox = $('#availBox');
@@ -441,6 +446,7 @@
 
     el.nameA = $('#nameA'); el.priceA = $('#priceA'); el.countA = $('#countA'); el.expiryA = $('#expiryA');
     el.nameB = $('#nameB'); el.priceB = $('#priceB'); el.countB = $('#countB'); el.expiryB = $('#expiryB');
+    el.expiryAText = $('#expiryAText'); el.expiryBText = $('#expiryBText');
 
     el.confirmBtn = $('#confirmBtn');
     el.backBtn = $('#backBtn');
@@ -485,6 +491,22 @@
     el.countB.value = state.passes.B.count;
     sizeCountInput(el.countB);
     el.expiryB.value = state.passes.B.expiry;
+    renderDateTexts();
+  }
+
+  // 한국어·일본어 화면에서는 날짜를 yyyy-mm-dd 로 통일해 보여 준다(영어는 네이티브 로케일 표시 유지).
+  function renderDateTexts() {
+    const iso = state.lang !== 'en';
+    el.dateFields.forEach(function (f) { f.classList.toggle('iso', iso); });
+    if (el.startText) el.startText.textContent = state.start || '';
+    if (el.endText) el.endText.textContent = state.end || '';
+    [['A', el.expiryAText], ['B', el.expiryBText]].forEach(function (spec) {
+      const span = spec[1];
+      if (!span) return;
+      const v = state.passes[spec[0]].expiry;
+      span.textContent = v || 'YYYY-MM-DD';
+      span.classList.toggle('is-empty', !v);
+    });
   }
 
   // ------------------------------------------------------------------ i18n application
@@ -815,7 +837,7 @@
   }
 
   function updateURL() {
-    try { history.replaceState(null, '', buildShareURL()); } catch (e) { /* ignore */ }
+    try { history.replaceState(history.state, '', buildShareURL()); } catch (e) { /* ignore */ }
   }
 
   function renderAll() {
@@ -823,14 +845,18 @@
     renderControls();
     renderSchedule(commonDays);
     renderCalendar();
+    renderDateTexts();
     renderResult();
     updateURL();
     if (state.dirty) persistInputs();
   }
 
   // ------------------------------------------------------------------ steps & menu
-  function setStep(step) {
-    state.step = step === 'result' ? 'result' : 'input';
+  function setStep(step, opts) {
+    const o = opts || {};
+    const next = step === 'result' ? 'result' : 'input';
+    const was = state.step;
+    state.step = next;
     const isResult = state.step === 'result';
     el.step1.hidden = isResult;
     el.step2.hidden = !isResult;
@@ -838,6 +864,10 @@
     if (el.app) el.app.dataset.step = state.step;
     closeMenu();
     try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+    if (!o.fromHistory && next === 'result' && was !== 'result') {
+      // 모바일 뒤로가기(2 / 2 → 1 / 2 수정 동선)를 위해 결과 화면을 히스토리에 올린다.
+      try { history.pushState({ passStep: 'result' }, '', buildShareURL()); } catch (e) { /* ignore */ }
+    }
   }
 
   function openMenu() {
@@ -999,6 +1029,12 @@
       });
     });
 
+    if (el.optFold && el.optPanel) {
+      el.optFold.addEventListener('toggle', function () {
+        el.optPanel.hidden = !el.optFold.open;
+      });
+    }
+
     el.calPrev.addEventListener('click', function () { shiftMonth(-1); });
     el.calNext.addEventListener('click', function () { shiftMonth(1); });
 
@@ -1084,8 +1120,22 @@
       try { el.resultBig.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
     });
     el.backBtn.addEventListener('click', function () {
-      setStep('input');
+      if (history.state && history.state.passStep === 'result') {
+        // 뒤로가기 항목이 있으면 히스토리를 되돌려 popstate 가 Step 1 로 돌린다.
+        history.back();
+      } else {
+        setStep('input');
+      }
       try { el.confirmBtn.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    });
+    window.addEventListener('popstate', function (ev) {
+      const want = (ev.state && ev.state.passStep === 'result') ? 'result' : 'input';
+      if (state.step === want) return;
+      setStep(want, { fromHistory: true });
+      try {
+        if (want === 'result') el.resultBig.focus({ preventScroll: true });
+        else el.confirmBtn.focus({ preventScroll: true });
+      } catch (e) { /* ignore */ }
     });
 
     el.langMenuBtn.addEventListener('click', function () {
@@ -1160,6 +1210,11 @@
     state.presetKey = matchPreset();
     viewYM = ymOfISO(state.start);
     el.resultBig.setAttribute('tabindex', '-1');
+
+    // 새로고침 후 히스토리에 남은 결과 상태 항목이 있으면 정리한다.
+    try {
+      if (history.state && history.state.passStep === 'result') history.replaceState(null, '', location.href);
+    } catch (e) { /* ignore */ }
 
     applyI18n();
     syncInputs();

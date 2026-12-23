@@ -83,11 +83,17 @@
               <div class="dates">
                 <div class="dcell">
                   <label class="dlbl" for="startDate" data-i18n="schedule.start">시작일</label>
-                  <input id="startDate" class="dval" type="date" aria-label="시작일" data-i18n-aria-label="schedule.start">
+                  <div class="date-field" data-date-field>
+                    <input id="startDate" class="dval" type="date" aria-label="시작일" data-i18n-aria-label="schedule.start">
+                    <span class="date-text" id="startDateText" aria-hidden="true"></span>
+                  </div>
                 </div>
                 <div class="dcell">
                   <label class="dlbl" for="endDate" data-i18n="schedule.end">종료일</label>
-                  <input id="endDate" class="dval" type="date" aria-label="종료일" data-i18n-aria-label="schedule.end">
+                  <div class="date-field" data-date-field>
+                    <input id="endDate" class="dval" type="date" aria-label="종료일" data-i18n-aria-label="schedule.end">
+                    <span class="date-text" id="endDateText" aria-hidden="true"></span>
+                  </div>
                 </div>
               </div>
 
@@ -95,13 +101,34 @@
 
               <div class="wd-head">
                 <span class="dlbl" id="weekdayLabel" data-i18n="schedule.weekdaysLabel">가능 요일</span>
-                <label class="cap-inline" for="weeklyCap">
+                <details class="opt-fold" id="optFold">
+                  <summary data-i18n="schedule.moreOpts">추가 설정</summary>
+                </details>
+              </div>
+              <div class="opt-panel" id="optPanel" hidden>
+                <label class="opt-row" for="weeklyCap">
                   <span class="cap-lbl" data-i18n="schedule.capLabel">주당 최대</span>
                   <span class="cap-box">
                     <input id="weeklyCap" type="text" inputmode="numeric" maxlength="1" placeholder="제한 없음" data-i18n-placeholder="schedule.capPlaceholder" autocomplete="off" aria-label="주당 최대" data-i18n-aria-label="schedule.capLabel">
                     <span class="unit" id="capUnit" data-i18n="schedule.capUnit">회</span>
                   </span>
                 </label>
+                <div class="opt-grid">
+                  <div class="opt-field">
+                    <span class="cap-lbl" data-i18n="pass.expiryLabelA">A 만료일</span>
+                    <div class="date-field" data-date-field>
+                      <input id="expiryA" class="exp-input" type="date" aria-label="A안 만료일" data-i18n-aria-label="pass.expiryAriaA">
+                      <span class="exp-text" id="expiryAText" aria-hidden="true"></span>
+                    </div>
+                  </div>
+                  <div class="opt-field">
+                    <span class="cap-lbl" data-i18n="pass.expiryLabelB">B 만료일</span>
+                    <div class="date-field" data-date-field>
+                      <input id="expiryB" class="exp-input" type="date" aria-label="B안 만료일" data-i18n-aria-label="pass.expiryAriaB">
+                      <span class="exp-text" id="expiryBText" aria-hidden="true"></span>
+                    </div>
+                  </div>
+                </div>
               </div>
 
               <div class="weekdays" role="group" aria-labelledby="weekdayLabel">
@@ -149,10 +176,6 @@
                 <div class="pass-head">
                   <span class="pass-badge" aria-hidden="true">A</span>
                   <input class="pass-name" id="nameA" type="text" maxlength="40" value="10회권" placeholder="이름" data-i18n-placeholder="pass.namePlaceholder" aria-label="A안 이름" data-i18n-aria-label="pass.nameAriaA" autocomplete="off" spellcheck="false">
-                  <label class="exp" for="expiryA">
-                    <span class="exp-lbl" data-i18n="pass.expiryShort">만료</span>
-                    <input id="expiryA" class="exp-input" type="date" aria-label="A안 만료일" data-i18n-aria-label="pass.expiryAriaA">
-                  </label>
                 </div>
                 <div class="pass-fields">
                   <div class="pf">
@@ -176,10 +199,6 @@
                 <div class="pass-head">
                   <span class="pass-badge" aria-hidden="true">B</span>
                   <input class="pass-name" id="nameB" type="text" maxlength="40" value="6회권" placeholder="이름" data-i18n-placeholder="pass.namePlaceholder" aria-label="B안 이름" data-i18n-aria-label="pass.nameAriaB" autocomplete="off" spellcheck="false">
-                  <label class="exp" for="expiryB">
-                    <span class="exp-lbl" data-i18n="pass.expiryShort">만료</span>
-                    <input id="expiryB" class="exp-input" type="date" aria-label="B안 만료일" data-i18n-aria-label="pass.expiryAriaB">
-                  </label>
                 </div>
                 <div class="pass-fields">
                   <div class="pf">

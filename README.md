@@ -10,8 +10,10 @@ PT·필라테스·수영·과외·공방 등 **모든 횟수권**을 달력에 �
 ## 화면 흐름
 
 ### Step 1 · 입력 (`1 / 2`)
-- **일정 카드**: 시작일 / 종료일, 가능 요일 알약 칩 `월~일`, 주당 최대 참여 횟수(선택), 컴팩트 월간 달력(가능일 클릭 → 제외일 토글, `◀ ▶` 월 이동), 우측 상단 `가능 N일` 배지(+ 제외일 수)
-- **A/B 카드**: 종목 예시 칩(`PT` `필라테스` `수영` `과외` `공방`), A/B 이름·만료일(선택)·포함 횟수·가격
+- **일정 카드**: 시작일 / 종료일(한국어·일본어 화면은 `yyyy-mm-dd`, 영어는 네이티브 날짜 입력), 가능 요일 알약 칩 `월~일`, 우측 `추가 설정` 접이식(주당 최대 참여 횟수·A/B 만료일), 컴팩트 월간 달력(가능일 클릭 → 제외일 토글, `◀ ▶` 월 이동), 우측 상단 `가능 N일` 배지(+ 제외일 수)
+- **A/B 카드**: 종목 예시 칩(`PT` `필라테스` `수영` `과외` `공방`), A/B 이름·포함 횟수·가격 (만료일은 `추가 설정` 안)
+- 터치 타깃: 달력 셀·요일·종목 칩·날짜 입력·`추가 설정` 등 약 40~44px
+- 모바일 뒤로가기: 결과(`2 / 2`)에서 뒤로가기 → 입력(`1 / 2`)으로 복귀
 - 하단 애시드 그린 알약 **`확인`** 버튼
 - 설명문·면책·법적 고지 없음 (모두 Step 2 `자세히 보기` 안)
 
@@ -74,7 +76,7 @@ PT·필라테스·수영·과외·공방 등 **모든 횟수권**을 달력에 �
 | `fonts/` | `fonts.css`(@font-face) · `PretendardVariable.woff2` · `Inter-{500,600,700,800}-latin(-ext).woff2` (로컬 폰트, 오프라인 캐시 포함). `₩`는 Inter latin-ext 글리프 사용. 라이선스: `LICENSE-Pretendard.txt`, `LICENSE-Inter.txt` (SIL Open Font License 1.1) |
 | `build_i18n.py` | (선택) 정적 `/ko/`, `/en/`, `/ja/` 색인 페이지 생성 스크립트 |
 | `manifest.json` | PWA 매니페스트 (`theme_color: #9FE870`, `background_color: #F5F8F0`, 상대경로 `start_url: "./"`, `scope: "./"`, `display: "standalone"`) |
-| `sw.js` | 서비스 워커 — 앱 셸·폰트·i18n·아이콘 사전 캐시(`pass-calendar-v2-wise`), 내비게이션 네트워크 우선 |
+| `sw.js` | 서비스 워커 — 앱 셸·폰트·i18n·아이콘 사전 캐시(`pass-calendar-v3-patch`), 내비게이션 네트워크 우선 |
 | `icons/` | 애시드 그린·포레스트 잉크 아이콘: `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, `apple-touch-icon.png`(180×180), `favicon.svg` |
 | `_headers` | Cloudflare Pages 응답 헤더 (GitHub Pages에서는 `_` 시작 파일이 서빙되지 않아 무시됨) |
 | `tests/verify.py` | Playwright 자동 검증 (아래 실행법) |
@@ -103,7 +105,7 @@ python3 work/pass-calendar/tests/verify.py
 - 스크린샷 저장: `downloads/pass-calendar/screenshots/` (`SCREENSHOT_DIR` 환경변수로 변경 가능)
   - Wise 리디자인 필수 4장: `wise-mobile-step1.png`, `wise-mobile-step2.png`, `wise-desktop-step1.png`, `wise-desktop-step2.png` (+ `-details`, `-en`, `-ja` 변형)
 - 상세 결과: `tests/last-run.json`
-- 테스트 14그룹: 기본 시나리오(2스텝), 가능일 0일, 윤년·월말 경계, 주당 제한·요일, 개별 만료일, 동률·무효 입력, URL 링크 복원, 다국어·통화, 프리셋 5종, `자세히 보기`·법적 고지, PWA·폰트·메타, `build_i18n.py`, 390×844·1280×800 레이아웃(가로 스크롤 0·₩ 글리프·콘솔 오류 0), 2스텝 전환(`확인` → Step 2 → `← 다시 입력` → Step 1 복귀·값 유지·재확인 갱신)
+- 테스트 18그룹: 기본 시나리오(2스텝), 가능일 0일, 윤년·월말 경계, 주당 제한·요일, 개별 만료일, 동률·무효 입력, URL 링크 복원, 다국어·통화, 프리셋 5종, `자세히 보기`·법적 고지, PWA·폰트·메타, `build_i18n.py`, 390×844·1280×800 레이아웃(가로 스크롤 0·₩ 글리프·콘솔 오류 0), 2스텝 전환(`확인` → Step 2 → `← 다시 입력` → Step 1 복귀·값 유지·재확인 갱신), 한국어·일본어 날짜 표시 yyyy-mm-dd 통일, 모바일 터치 타깃 확대(440px 포함), 추가 설정 접이식(주당 최대·만료일) 계산·복원, 모바일 뒤로가기(2 / 2 → 1 / 2) 동선
 
 ## 정적 다국어 페이지 빌드 (선택)
 
@@ -123,7 +125,7 @@ python3 work/pass-calendar/build_i18n.py --out work/pass-calendar/dist-i18n
 - 배포 원본은 **`gh-pages` 브랜치**이며 `main`과 항상 같은 내용을 유지합니다.
 - `main`과 `gh-pages`가 같은 커밋을 가리키면 `https://supanu-a.github.io/pass-calendar/` 가 그대로 서빙됩니다.
 - 수정 후: 사이트 루트 파일을 커밋 → `main` 푸시 → 같은 커밋을 `gh-pages`에도 푸시.
-- `sw.js`의 `CACHE_NAME`을 올리면 재방문자 캐시가 갱신됩니다 (현재 `pass-calendar-v2-wise`).
+- `sw.js`의 `CACHE_NAME`을 올리면 재방문자 캐시가 갱신됩니다 (현재 `pass-calendar-v3-patch`).
 
 ### Cloudflare Pages 무료 연결 (3줄)
 
@@ -137,4 +139,4 @@ python3 work/pass-calendar/build_i18n.py --out work/pass-calendar/dist-i18n
 - 제외일은 공통 일정 범위 달력에서만 지정할 수 있습니다 (개별 만료일이 공통 종료일을 넘는 구간은 요일·주당 제한만 적용).
 - 계산은 참고용이며 업체의 실제 환불·보강·홀딩 규정이 우선합니다.
 - `_headers`는 GitHub Pages에서 서빙되지 않습니다 (저장소 원본에는 포함).
-- 날짜 입력 표시 형식은 열람 브라우저의 로케일을 따릅니다.
+- 한국어·일본어 화면의 날짜는 `yyyy-mm-dd`로 표시하며(탭하면 네이티브 날짜 피커), 영어 화면은 열람 브라우저의 로케일 표시를 따릅니다.

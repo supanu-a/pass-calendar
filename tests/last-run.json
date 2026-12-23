@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-22T17:52:24+09:00",
-  "duration_seconds": 31.79,
+  "generated_at": "2026-12-23T10:07:25+09:00",
+  "duration_seconds": 36.28,
   "site_dir": "/workspace/work/pass-calendar",
   "screenshot_dir": "/workspace/downloads/pass-calendar/screenshots",
   "tests": [
@@ -10,7 +10,7 @@
       "passed": 63,
       "failed": 0,
       "total": 63,
-      "seconds": 1.38,
+      "seconds": 1.31,
       "failures": []
     },
     {
@@ -19,7 +19,7 @@
       "passed": 43,
       "failed": 0,
       "total": 43,
-      "seconds": 2.08,
+      "seconds": 2.05,
       "failures": []
     },
     {
@@ -28,7 +28,7 @@
       "passed": 45,
       "failed": 0,
       "total": 45,
-      "seconds": 0.97,
+      "seconds": 0.9,
       "failures": []
     },
     {
@@ -46,7 +46,7 @@
       "passed": 38,
       "failed": 0,
       "total": 38,
-      "seconds": 1.66,
+      "seconds": 1.7,
       "failures": []
     },
     {
@@ -55,7 +55,7 @@
       "passed": 42,
       "failed": 0,
       "total": 42,
-      "seconds": 2.48,
+      "seconds": 2.35,
       "failures": []
     },
     {
@@ -64,7 +64,7 @@
       "passed": 50,
       "failed": 0,
       "total": 50,
-      "seconds": 3.38,
+      "seconds": 3.3,
       "failures": []
     },
     {
@@ -73,7 +73,7 @@
       "passed": 92,
       "failed": 0,
       "total": 92,
-      "seconds": 3.93,
+      "seconds": 3.77,
       "failures": []
     },
     {
@@ -82,7 +82,7 @@
       "passed": 106,
       "failed": 0,
       "total": 106,
-      "seconds": 2.95,
+      "seconds": 2.96,
       "failures": []
     },
     {
@@ -91,16 +91,16 @@
       "passed": 26,
       "failed": 0,
       "total": 26,
-      "seconds": 1.83,
+      "seconds": 1.77,
       "failures": []
     },
     {
-      "name": "11 PWA(매니페스트·아이콘·서비스 워커 캐시 v2-wise·폰트) · 메타 · _headers · README",
+      "name": "11 PWA(매니페스트·아이콘·서비스 워커 캐시 v3-patch·폰트) · 메타 · _headers · README",
       "status": "PASS",
       "passed": 91,
       "failed": 0,
       "total": 91,
-      "seconds": 0.36,
+      "seconds": 0.3,
       "failures": []
     },
     {
@@ -109,7 +109,7 @@
       "passed": 30,
       "failed": 0,
       "total": 30,
-      "seconds": 1.14,
+      "seconds": 1.06,
       "failures": []
     },
     {
@@ -118,7 +118,7 @@
       "passed": 60,
       "failed": 0,
       "total": 60,
-      "seconds": 5.83,
+      "seconds": 5.68,
       "failures": []
     },
     {
@@ -127,15 +127,51 @@
       "passed": 56,
       "failed": 0,
       "total": 56,
-      "seconds": 1.14,
+      "seconds": 1.11,
+      "failures": []
+    },
+    {
+      "name": "15 한국어·일본어 날짜 표시 yyyy-mm-dd 통일 · 영어 네이티브 유지 · 값 동기화",
+      "status": "PASS",
+      "passed": 25,
+      "failed": 0,
+      "total": 25,
+      "seconds": 1.21,
+      "failures": []
+    },
+    {
+      "name": "16 모바일 터치 타깃 확대(달력 셀·요일·종목 칩·날짜 입력·추가 설정 등 ≥ 40px) · 440px 확인",
+      "status": "PASS",
+      "passed": 17,
+      "failed": 0,
+      "total": 17,
+      "seconds": 1.81,
+      "failures": []
+    },
+    {
+      "name": "17 추가 설정 접이식(주당 최대·만료일) · 계산 반영 · URL/localStorage 복원",
+      "status": "PASS",
+      "passed": 30,
+      "failed": 0,
+      "total": 30,
+      "seconds": 1.23,
+      "failures": []
+    },
+    {
+      "name": "18 모바일 뒤로가기(2 / 2 → 1 / 2) · 앞으로가기 · ← 다시 입력 동선",
+      "status": "PASS",
+      "passed": 15,
+      "failed": 0,
+      "total": 15,
+      "seconds": 0.85,
       "failures": []
     }
   ],
   "summary": {
-    "tests_passed": 14,
-    "tests_total": 14,
-    "checks_passed": 767,
-    "checks_total": 767,
+    "tests_passed": 18,
+    "tests_total": 18,
+    "checks_passed": 854,
+    "checks_total": 854,
     "checks_failed": 0
   }
 }
