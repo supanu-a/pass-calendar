@@ -2,10 +2,34 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://pass-calendar.pages.dev/</loc>
-    <lastmod>2026-12-23</lastmod>
-    <xhtml:link rel="alternate" hreflang="ko" href="https://pass-calendar.pages.dev/?lang=ko"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://pass-calendar.pages.dev/?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="ja" href="https://pass-calendar.pages.dev/?lang=ja"/>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://pass-calendar.pages.dev/ko/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pass-calendar.pages.dev/en/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://pass-calendar.pages.dev/ja/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pass-calendar.pages.dev/"/>
+  </url>
+  <url>
+    <loc>https://pass-calendar.pages.dev/ko/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://pass-calendar.pages.dev/ko/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pass-calendar.pages.dev/en/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://pass-calendar.pages.dev/ja/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pass-calendar.pages.dev/"/>
+  </url>
+  <url>
+    <loc>https://pass-calendar.pages.dev/en/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://pass-calendar.pages.dev/ko/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pass-calendar.pages.dev/en/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://pass-calendar.pages.dev/ja/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pass-calendar.pages.dev/"/>
+  </url>
+  <url>
+    <loc>https://pass-calendar.pages.dev/ja/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://pass-calendar.pages.dev/ko/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pass-calendar.pages.dev/en/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://pass-calendar.pages.dev/ja/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://pass-calendar.pages.dev/"/>
   </url>
 </urlset>

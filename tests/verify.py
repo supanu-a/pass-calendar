@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import functools
+import html
 import http.server
 import json
 import os
@@ -1190,7 +1191,7 @@ def t10_footer_and_dialogs(browser, c: Checks):
 
 
 def t11_pwa_static(browser, c: Checks):
-    """PWA(매니페스트·아이콘·서비스 워커 캐시 v4-3·폰트) · hreflang/canonical/OG 메타 · _headers · README."""
+    """PWA(매니페스트·아이콘·서비스 워커 캐시 v4-4·폰트) · hreflang/canonical/OG 메타 · _headers · README."""
     # --- manifest & icons over HTTP
     status, raw, _ = http_get(BASE + 'manifest.json')
     c.eq(status, 200, 'manifest.json HTTP 200')
@@ -1229,7 +1230,7 @@ def t11_pwa_static(browser, c: Checks):
         st, data, _ = http_get(BASE + rel)
         c.ok(st == 200 and len(data) > 1000, f'{rel} HTTP {st} ({len(data)} bytes)')
     sw_txt = (SITE_DIR / 'sw.js').read_text(encoding='utf-8')
-    c.contains("pass-calendar-v4-3", sw_txt, 'sw.js CACHE_NAME pass-calendar-v4-3')
+    c.contains("pass-calendar-v4-4", sw_txt, 'sw.js CACHE_NAME pass-calendar-v4-4')
 
     # --- 서비스 워커가 실제 등록되고 앱 셸(폰트 포함)을 사전 캐시하는지 (SW 허용 컨텍스트)
     ctx, page, errs = open_page(browser, block_sw=False)
@@ -1243,11 +1244,11 @@ def t11_pwa_static(browser, c: Checks):
         c.ok(sw_info['active'], '서비스 워커 activated')
         cache_info = page.evaluate("""async () => {
             const keys = await caches.keys();
-            const c = await caches.open('pass-calendar-v4-3');
+            const c = await caches.open('pass-calendar-v4-4');
             const reqs = await c.keys();
             return { keys, paths: reqs.map((r) => new URL(r.url).pathname).sort() };
         }""")
-        c.ok('pass-calendar-v4-3' in cache_info['keys'], '캐시 pass-calendar-v4-3 생성')
+        c.ok('pass-calendar-v4-4' in cache_info['keys'], '캐시 pass-calendar-v4-4 생성')
         for need in ['/index.html', '/styles.css', '/app.js', '/i18n/ko.json', '/i18n/en.json', '/i18n/ja.json',
                      '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png',
                      '/fonts/fonts.css', '/fonts/PretendardVariable.woff2', '/fonts/Inter-700-latin.woff2',
@@ -1258,7 +1259,7 @@ def t11_pwa_static(browser, c: Checks):
         alts = page.eval_on_selector_all('link[rel="alternate"][hreflang]', 'els => els.map(e => [e.hreflang, e.href])')
         alt_map = {k: v for k, v in alts}
         for l in ('ko', 'en', 'ja'):
-            c.eq(alt_map.get(l), PUBLIC_BASE + '?lang=' + l, f'hreflang {l}')
+            c.eq(alt_map.get(l), PUBLIC_BASE + l + '/', f'hreflang {l}')
         c.eq(alt_map.get('x-default'), PUBLIC_BASE, 'hreflang x-default')
         c.eq(page.locator('link[rel="canonical"]').get_attribute('href'), PUBLIC_BASE, 'canonical URL')
         c.eq(page.locator('meta[name="theme-color"]').get_attribute('content'), '#9FE870', 'theme-color 메타 애시드 그린')
@@ -1970,8 +1971,8 @@ def t22_canonical_and_hub(browser, c: Checks):
         c.eq(attr(page, 'link[rel="canonical"]', 'href'), PUBLIC_BASE, 'canonical')
         alts = dict(page.eval_on_selector_all(
             'link[rel="alternate"][hreflang]', 'els => els.map(e => [e.hreflang, e.getAttribute("href")])'))
-        c.eq(alts, {'ko': PUBLIC_BASE + '?lang=ko', 'en': PUBLIC_BASE + '?lang=en',
-                    'ja': PUBLIC_BASE + '?lang=ja', 'x-default': PUBLIC_BASE}, 'hreflang 4종')
+        c.eq(alts, {'ko': PUBLIC_BASE + 'ko/', 'en': PUBLIC_BASE + 'en/',
+                    'ja': PUBLIC_BASE + 'ja/', 'x-default': PUBLIC_BASE}, 'hreflang 4종')
         for name in ['index.html', 'sitemap.xml', 'robots.txt', 'build_i18n.py']:
             text = (SITE_DIR / name).read_text(encoding='utf-8')
             c.not_contains('supanu-a.github.io', text, f'{name} 에 이전 대표 주소 없음')
@@ -1981,8 +1982,12 @@ def t22_canonical_and_hub(browser, c: Checks):
             c.contains(PUBLIC_BASE, data.decode('utf-8'), f'{name} CF 주소 포함')
         root = ET.fromstring((SITE_DIR / 'sitemap.xml').read_bytes())
         ns = {'s': 'http://www.sitemaps.org/schemas/sitemap/0.9', 'x': 'http://www.w3.org/1999/xhtml'}
-        c.eq([e.text for e in root.findall('s:url/s:loc', ns)], [PUBLIC_BASE], 'sitemap 대표 URL 1개')
-        c.eq([e.text for e in root.findall('s:url/s:lastmod', ns)], ['2026-12-23'], 'sitemap lastmod')
+        c.eq([e.text for e in root.findall('s:url/s:loc', ns)],
+             [PUBLIC_BASE, PUBLIC_BASE + 'ko/', PUBLIC_BASE + 'en/', PUBLIC_BASE + 'ja/'], 'sitemap URL 4개')
+        c.eq([e.text for e in root.findall('s:url/s:lastmod', ns)], ['2026-12-24'] * 4, 'sitemap lastmod')
+        for u in root.findall('s:url', ns):
+            c.eq({e.get('hreflang'): e.get('href') for e in u.findall('x:link', ns)}, alts,
+                 f'sitemap {u.find("s:loc", ns).text} hreflang 4종')
         c.eq({e.get('hreflang'): e.get('href') for e in root.findall('s:url/x:link', ns)}, alts, 'sitemap hreflang')
 
         confirm(page)
@@ -2101,7 +2106,7 @@ def _upgrade_case(browser, c: Checks, old_cache: str):
         page.wait_for_timeout(1500)
         c.eq(len(loads), settled, f'{old_cache}: 새로고침 반복 없음')
         c.ok(settled <= 3, f'{old_cache}: 진입+다시 열기 {settled}회 이내(3)')
-        c.eq(_cache_keys(page), sorted(['other-app-v1', 'pass-calendar-v4-3']),
+        c.eq(_cache_keys(page), sorted(['other-app-v1', 'pass-calendar-v4-4']),
              f'{old_cache}: 구 캐시 삭제 · 다른 앱 캐시 유지')
         loads.clear()
         page.reload()
@@ -2155,7 +2160,7 @@ def t21_sw_upgrade(browser, c: Checks):
         _wait_ver(page, 'new')
         _build_site(site, 'next')
         sw = site / 'sw.js'
-        sw.write_text(sw.read_text(encoding='utf-8').replace("'pass-calendar-v4-3'", "'pass-calendar-v4-3-next'"),
+        sw.write_text(sw.read_text(encoding='utf-8').replace("'pass-calendar-v4-4'", "'pass-calendar-v4-4-next'"),
                       encoding='utf-8')
         loads.clear()
         page.evaluate('navigator.serviceWorker.getRegistration().then((r) => r.update())')
@@ -2163,7 +2168,7 @@ def t21_sw_upgrade(browser, c: Checks):
         page.wait_for_timeout(2000)
         c.eq(len(loads), 1, '자동 새로고침 정확히 1회')
         c.eq(page.evaluate("sessionStorage.getItem('pc.swReloaded')"), '1', '세션 가드 기록')
-        c.eq(_cache_keys(page), ['pass-calendar-v4-3-next'], '이전 v4 캐시 삭제')
+        c.eq(_cache_keys(page), ['pass-calendar-v4-4-next'], '이전 v4 캐시 삭제')
     finally:
         safe_close(ctx)
         srv.shutdown()
@@ -2246,10 +2251,86 @@ def t23_breakeven_reasons(browser, c: Checks):
             c.eq(data.get('details.breakevenSchedule'), sched, f'{lang} breakevenSchedule 값')
             c.ok('details.breakevenImpossible' not in data, f'{lang} 이전 키 없음')
         c.not_contains('breakevenImpossible', (SITE_DIR / 'app.js').read_text(encoding='utf-8'), 'app.js 이전 키 참조 없음')
-        c.contains("const CACHE_NAME = 'pass-calendar-v4-3'", (SITE_DIR / 'sw.js').read_text(encoding='utf-8'), 'sw.js 캐시명')
+        c.contains("const CACHE_NAME = 'pass-calendar-v4-4'", (SITE_DIR / 'sw.js').read_text(encoding='utf-8'), 'sw.js 캐시명')
         c.eq(errs, [], '손익분기 이유 테스트 콘솔 오류 0')
     finally:
         safe_close(ctx)
+
+
+def t24_lang_pages_free_tie_404(browser, c: Checks):
+    """v4.4: /ko/ /en/ /ja/ 정적 언어 페이지 · 무료 승자 손익분기 · 표시 단위 미만 동률 · 404.html."""
+    # --- 정적 언어 페이지: 원본 HTML 메타
+    for lang, loc in [('ko', 'ko_KR'), ('en', 'en_US'), ('ja', 'ja_JP')]:
+        status, data, _ = http_get(BASE + lang + '/')
+        html_txt = data.decode('utf-8')
+        c.eq(status, 200, f'/{lang}/ HTTP 200')
+        c.contains(f'<html lang="{lang}"', html_txt, f'/{lang}/ html lang')
+        c.contains(f'rel="canonical" href="{PUBLIC_BASE}{lang}/"', html_txt, f'/{lang}/ canonical 자기 자신')
+        c.contains(f'property="og:url" content="{PUBLIC_BASE}{lang}/"', html_txt, f'/{lang}/ og:url')
+        c.contains(f'property="og:locale" content="{loc}"', html_txt, f'/{lang}/ og:locale')
+        for alt in ('ko', 'en', 'ja'):
+            c.contains(f'hreflang="{alt}" href="{PUBLIC_BASE}{alt}/"', html_txt, f'/{lang}/ hreflang {alt}')
+        c.contains(f'hreflang="x-default" href="{PUBLIC_BASE}"', html_txt, f'/{lang}/ hreflang x-default')
+        title = json.loads((SITE_DIR / 'i18n' / f'{lang}.json').read_text(encoding='utf-8'))['meta.title']
+        c.contains(html.escape(title), html_txt, f'/{lang}/ 원본 title')
+    # 저장소에 커밋된 언어 페이지가 build_i18n.py 결과와 같은지
+    tmp = Path(tempfile.mkdtemp(prefix='pc-i18n-sync-'))
+    try:
+        subprocess.run([sys.executable, str(SITE_DIR / 'build_i18n.py'), '--root', str(SITE_DIR), '--out', str(tmp)],
+                       check=True, capture_output=True)
+        for lang in ('ko', 'en', 'ja'):
+            c.eq((tmp / lang / 'index.html').read_text(encoding='utf-8'),
+                 (SITE_DIR / lang / 'index.html').read_text(encoding='utf-8'), f'/{lang}/ 빌드 결과와 동일')
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    # --- /en/ 은 저장된 언어와 상관없이 영어로 열린다
+    ctx, page, errs = open_page(browser, url=BASE + 'en/')
+    try:
+        wait_lang(page, 'en')
+        c.eq(pstate(page)['lang'], 'en', '/en/ 첫 진입 en')
+        page.evaluate("localStorage.setItem('passcalc.lang', 'ja')")
+        page.goto(BASE + 'en/', wait_until='load')
+        page.wait_for_selector('html.ready', timeout=10000)
+        c.eq(pstate(page)['lang'], 'en', '/en/ 은 저장된 ja 보다 우선')
+        c.ok(page.locator('#resultBig').count() == 1, '/en/ 앱 로드(상대경로 자산)')
+        c.eq(errs, [], '/en/ 콘솔 오류 0')
+    finally:
+        safe_close(ctx)
+
+    # --- 무료 승자 · 표시 단위 미만 동률
+    ctx, page, errs = open_page(browser)
+    try:
+        pin_6days(page)
+        set_pass(page, 'A', price=0, count=3)
+        set_pass(page, 'B', price=50000, count=3)
+        confirm(page)
+        open_more(page)
+        c.ok(not page.locator('#breakevenSec').evaluate('e => e.hidden'), '무료 승자: 손익분기 줄 표시')
+        c.eq(txt(page, '#breakevenText'), '무료라 비교 불가', '무료 승자 문구')
+        c.not_contains('Infinity', body_text(page), 'Infinity 비노출')
+        back(page)
+        set_pass(page, 'A', price=60001, count=6)
+        set_pass(page, 'B', price=60000, count=6)
+        confirm(page)
+        c.eq(txt(page, '#diffText'), '동률', '회당 0.17원 차이 → 동률')
+        back(page)
+        set_pass(page, 'A', price=60006, count=6)
+        confirm(page)
+        c.ne(txt(page, '#diffText'), '동률', '회당 1원 차이 → 승자 있음')
+        c.eq(errs, [], '무료·동률 테스트 콘솔 오류 0')
+    finally:
+        safe_close(ctx)
+    for lang, text in [('ko', '무료라 비교 불가'), ('en', "Free, so there's no break-even to compare"),
+                       ('ja', '無料のため比較できません')]:
+        data = json.loads((SITE_DIR / 'i18n' / f'{lang}.json').read_text(encoding='utf-8'))
+        c.eq(data.get('details.breakevenFree'), text, f'{lang} breakevenFree 값')
+
+    # --- 404.html
+    nf = (SITE_DIR / '404.html').read_text(encoding='utf-8')
+    c.contains('name="robots" content="noindex"', nf, '404.html noindex')
+    for lang in ('ko', 'en', 'ja'):
+        c.contains(f'href="{PUBLIC_BASE}{lang}/"', nf, f'404.html → /{lang}/ 링크')
 
 
 TESTS = [
@@ -2263,7 +2344,7 @@ TESTS = [
     ('08 KO→EN→JA 언어·통화 전환 · 자동 감지 · 금지 문구 비노출', t08_i18n_language_currency),
     ('09 종목별 프리셋 5종 (이름·가격·횟수만 채움)', t09_presets),
     ('10 Step2 자세히 보기: 면책 2줄 · 개인정보처리방침/이용약관/문의 다이얼로그', t10_footer_and_dialogs),
-    ('11 PWA(매니페스트·아이콘·서비스 워커 캐시 v4-3·폰트) · 메타 · _headers · README', t11_pwa_static),
+    ('11 PWA(매니페스트·아이콘·서비스 워커 캐시 v4-4·폰트) · 메타 · _headers · README', t11_pwa_static),
     ('12 build_i18n.py 정적 다국어 페이지 생성(선택 기능)', t12_build_i18n_script),
     ('13 390×844 모바일 / 1280×800 데스크톱 Step1·Step2 레이아웃 · 가로 스크롤 0 · ₩ 글리프 · 콘솔 오류 0 · 스크린샷', t13_layout_screenshots),
     ('14 2스텝 전환 — 확인 → Step2 표시 → ← 다시 입력 → Step1 복귀·값 유지·재확인 갱신', t14_two_step_transition),
@@ -2273,9 +2354,10 @@ TESTS = [
     ('18 모바일 뒤로가기(2 / 2 → 1 / 2) · 앞으로가기 · ← 다시 입력 동선', t18_mobile_back_history),
     ('19 본전 불가 · 기한 내 못 씀 문구 KO/EN/JA', t19_wording),
     ('20 기본 예시 기간 90일 · 프리셋 기간 유지 · 저장값 우선', t20_default_period),
-    ('21 서비스 워커 교체 — v3·v2 캐시 → v4-3, 자동 새로고침 1회, 첫 방문 무새로고침, 오프라인', t21_sw_upgrade),
+    ('21 서비스 워커 교체 — v3·v2 캐시 → v4-4, 자동 새로고침 1회, 첫 방문 무새로고침, 오프라인', t21_sw_upgrade),
     ('22 대표 주소(CF Pages) 메타 · robots/sitemap · 푸터 허브 링크 KO/EN/JA · 리다이렉트 환경 오프라인', t22_canonical_and_hub),
     ('23 손익분기 실패 이유 — 횟수권 한도 vs 일정 · 경계·만료·윤년·동률 · KO/EN/JA', t23_breakeven_reasons),
+    ('24 /ko/ /en/ /ja/ 정적 언어 페이지 · 무료 승자 손익분기 · 표시 단위 미만 동률 · 404.html', t24_lang_pages_free_tie_404),
 ]
 
 

@@ -12,6 +12,15 @@
 /index.html
   Cache-Control: no-cache, must-revalidate
 
+/ko/*
+  Cache-Control: no-cache, must-revalidate
+
+/en/*
+  Cache-Control: no-cache, must-revalidate
+
+/ja/*
+  Cache-Control: no-cache, must-revalidate
+
 /manifest.json
   Content-Type: application/manifest+json
   Cache-Control: public, max-age=3600

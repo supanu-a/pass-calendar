@@ -58,6 +58,7 @@ def build_lang(template: str, lang: str, d: dict, base_url: str) -> str:
         doc = replace_meta_content(doc, "property", "og:description", desc)
         doc = replace_meta_content(doc, "name", "twitter:description", desc)
     doc = replace_meta_content(doc, "property", "og:locale", OG_LOCALE.get(lang, "ko_KR"))
+    doc = replace_meta_content(doc, "property", "og:url", base + lang + "/")
 
     # 2) canonical + hreflang
     doc = re.sub(r'(<link\s+rel="canonical"\s+href=")[^"]*(")', lambda m: m.group(1) + base + lang + "/" + m.group(2), doc, count=1)

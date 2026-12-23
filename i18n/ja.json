@@ -120,6 +120,7 @@
   "details.breakevenExtra": "あと{n}回",
   "details.breakevenLimit": "回数上限では元が取れません",
   "details.breakevenSchedule": "日程内では元が取れません",
+  "details.breakevenFree": "無料のため比較できません",
   "footer.legalAria": "法的情報",
   "footer.privacy": "プライバシーポリシー",
   "footer.terms": "利用規約",

@@ -123,6 +123,7 @@
   "details.breakevenExtra": "{n} more",
   "details.breakevenLimit": "Can't break even within the pass's sessions",
   "details.breakevenSchedule": "Can't break even on this schedule",
+  "details.breakevenFree": "Free, so there's no break-even to compare",
   "footer.legalAria": "Legal",
   "footer.privacy": "Privacy",
   "footer.terms": "Terms",

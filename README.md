@@ -40,10 +40,10 @@ PT·필라테스·수영·과외·공방 등 **모든 횟수권**을 달력에 �
 | 개별 만료일 | 입력하면 그 날짜를 종료일로 사용(공통 시작일부터 계산). 공통 종료일보다 이를 수도, 늦을 수도 있음. 시작일보다 이르면 가능일 0 |
 | 개별 만료일과 제외일 | 제외일은 공통 범위 달력에서만 토글되며, 개별 만료일이 공통 종료일을 넘어가도 요일·주당 제한은 그대로 적용 |
 | 포함 횟수 0/빈칸, 가격 빈칸 | 0 나눗셈 금지: 실제 사용 `—`, 표시 회당가 `—`, 진짜 회당가 `계산 불가` |
-| 동률 판정 | 두 진짜 회당가의 정확한 값 비교(`|a−b| ≤ 1e-9`) |
+| 동률 판정 | 두 진짜 회당가의 차이가 표시 통화의 최소 단위(원·엔 1, 달러 0.01)보다 작으면 동률 |
 | 차이 금액 | `|A 진짜 회당가 − B 진짜 회당가|`를 통화 형식으로 반올림. 반올림 결과 0이면 `더 저렴`만 표시 |
 | 소진일 | 포함 횟수번째 사용 예정일. 가능일보다 포함 횟수가 많으면 `기간 내 소진 불가` |
-| 손익분기 | 진 쪽이 이긴 쪽 회당가와 같아지려면 필요한 총 사용 횟수 `ceil(진 쪽 가격 ÷ 이긴 쪽 진짜 회당가)`, 구매 횟수보다 많으면 `횟수권 한도상 불가`, 구매 횟수 이하이고 실제 사용 가능 횟수보다 많으면 `일정상 불가` (뒤에 ` · N회 더`) |
+| 손익분기 | 이긴 쪽이 무료(회당 0)면 `무료라 비교 불가`. 그 밖에는 진 쪽이 이긴 쪽 회당가와 같아지려면 필요한 총 사용 횟수 `ceil(진 쪽 가격 ÷ 이긴 쪽 진짜 회당가)`, 구매 횟수보다 많으면 `횟수권 한도상 불가`, 구매 횟수 이하이고 실제 사용 가능 횟수보다 많으면 `일정상 불가` (뒤에 ` · N회 더`) |
 
 ## 상태 저장 · 복원
 
@@ -70,6 +70,8 @@ PT·필라테스·수영·과외·공방 등 **모든 횟수권**을 달력에 �
 
 | 파일 | 설명 |
 | --- | --- |
+| `ko/index.html`, `en/index.html`, `ja/index.html` | 언어별 정적 페이지 (`build_i18n.py --out .` 로 생성해 커밋). 각자 자기 주소가 canonical, 서로 hreflang, 원본 HTML의 lang·title·description·og:locale·og:url이 해당 언어 |
+| `404.html` | 없는 주소용 안내 페이지 (`noindex`, KO/EN/JA 페이지 링크) |
 | `index.html` | 단일 정적 페이지 (Step 1 입력·Step 2 결과·`자세히 보기`·법적 고지 다이얼로그, SEO·hreflang·OG·PWA 메타) |
 | `styles.css` | Wise 스타일(애시드 그린·딥포레스트 잉크·연민트). 모바일 우선 390×844 한 화면, 760px↑ 애시드 그린 캔버스 + 중앙 440px 앱 프레임 |
 | `app.js` | 상태·날짜 계산(UTC 달력 날짜 기준) · 2스텝 전환 · 렌더링 · i18n · 달력 · URL/localStorage · 테스트용 `window.PassCalc` |
@@ -77,11 +79,12 @@ PT·필라테스·수영·과외·공방 등 **모든 횟수권**을 달력에 �
 | `fonts/` | `fonts.css`(@font-face) · `PretendardVariable.woff2` · `Inter-{500,600,700,800}-latin(-ext).woff2` (로컬 폰트, 오프라인 캐시 포함). `₩`는 Inter latin-ext 글리프 사용. 라이선스: `LICENSE-Pretendard.txt`, `LICENSE-Inter.txt` (SIL Open Font License 1.1) |
 | `build_i18n.py` | (선택) 정적 `/ko/`, `/en/`, `/ja/` 색인 페이지 생성 스크립트 |
 | `manifest.json` | PWA 매니페스트 (`theme_color: #9FE870`, `background_color: #F5F8F0`, 상대경로 `start_url: "./"`, `scope: "./"`, `display: "standalone"`) |
-| `sw.js` | 서비스 워커 — 앱 셸·폰트·i18n·아이콘 사전 캐시(`pass-calendar-v4-3`), 내비게이션 네트워크 우선 + 캐시 폴백 |
+| `sw.js` | 서비스 워커 — 앱 셸·폰트·i18n·아이콘 사전 캐시(`pass-calendar-v4-4`), 내비게이션 네트워크 우선 + 캐시 폴백 |
 | `icons/` | 애시드 그린·포레스트 잉크 아이콘: `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, `apple-touch-icon.png`(180×180), `favicon.svg` |
 | `_headers` | Cloudflare Pages 응답 헤더 (GitHub Pages에서는 `_` 시작 파일이 서빙되지 않아 무시됨) |
 | `robots.txt`, `sitemap.xml` | 검색 색인용 (대표 주소 기준) |
 | `tests/verify.py` | Playwright 자동 검증 (아래 실행법) |
+| `tests/logic-test.js` | 브라우저 없이 도는 계산 경계(윤년·만료일·동률·손익분기)·SEO 정적 점검 (`node tests/logic-test.js`) |
 | `tests/fixtures/sw-v3-patch.js` | 캐시 교체 회귀 테스트용 v3 서비스 워커 사본 |
 | `tests/last-run.json` | 마지막 테스트 실행 리포트 (테스트가 생성) |
 | `README.md` | 이 문서 |
@@ -108,18 +111,21 @@ python3 work/pass-calendar/tests/verify.py
 - 스크린샷 저장: `downloads/pass-calendar/screenshots/` (`SCREENSHOT_DIR` 환경변수로 변경 가능)
   - Wise 리디자인 필수 4장: `wise-mobile-step1.png`, `wise-mobile-step2.png`, `wise-desktop-step1.png`, `wise-desktop-step2.png` (+ `-details`, `-en`, `-ja` 변형)
 - 상세 결과: `tests/last-run.json`
-- 테스트 23그룹: 기본 시나리오(2스텝), 가능일 0일, 윤년·월말 경계, 주당 제한·요일, 개별 만료일, 동률·무효 입력, URL 링크 복원, 다국어·통화, 프리셋 5종, `자세히 보기`·법적 고지, PWA·폰트·메타, `build_i18n.py`, 390×844·1280×800 레이아웃(가로 스크롤 0·₩ 글리프·콘솔 오류 0), 2스텝 전환(`확인` → Step 2 → `← 다시 입력` → Step 1 복귀·값 유지·재확인 갱신), 한국어·일본어 날짜 표시 yyyy-mm-dd 통일, 모바일 터치 타깃 확대(440px 포함), 추가 설정 접이식(주당 최대·만료일) 계산·복원, 모바일 뒤로가기(2 / 2 → 1 / 2) 동선, 본전 불가·기한 내 못 씀 문구(KO/EN/JA), 기본 기간 90일, 서비스 워커 캐시 교체(v3·v2 → v4, 자동 새로고침 1회, 오프라인), 대표 주소 메타·robots·sitemap·푸터 허브 링크, 손익분기 실패 이유(횟수권 한도·일정) 분리
+- 브라우저 없이: `node tests/logic-test.js` (계산 경계·canonical·hreflang·sitemap·404)
+- 테스트 24그룹: 기본 시나리오(2스텝), 가능일 0일, 윤년·월말 경계, 주당 제한·요일, 개별 만료일, 동률·무효 입력, URL 링크 복원, 다국어·통화, 프리셋 5종, `자세히 보기`·법적 고지, PWA·폰트·메타, `build_i18n.py`, 390×844·1280×800 레이아웃(가로 스크롤 0·₩ 글리프·콘솔 오류 0), 2스텝 전환(`확인` → Step 2 → `← 다시 입력` → Step 1 복귀·값 유지·재확인 갱신), 한국어·일본어 날짜 표시 yyyy-mm-dd 통일, 모바일 터치 타깃 확대(440px 포함), 추가 설정 접이식(주당 최대·만료일) 계산·복원, 모바일 뒤로가기(2 / 2 → 1 / 2) 동선, 본전 불가·기한 내 못 씀 문구(KO/EN/JA), 기본 기간 90일, 서비스 워커 캐시 교체(v3·v2 → v4, 자동 새로고침 1회, 오프라인), 대표 주소 메타·robots·sitemap·푸터 허브 링크, 손익분기 실패 이유(횟수권 한도·일정) 분리, `/ko/ /en/ /ja/` 언어 페이지·무료 승자·표시 단위 미만 동률·404
 
-## 정적 다국어 페이지 빌드 (선택)
+## 다국어 페이지 (`/ko/` `/en/` `/ja/`)
 
-기본은 한 페이지에서 KO/EN/JA를 즉시 전환하고 `<link rel="alternate" hreflang="...">` 메타만 준비해 둡니다. 검색 색인용 정적 페이지가 필요할 때만:
+검색엔진이 언어별 페이지를 따로 색인하도록 언어마다 정적 페이지를 둡니다(v4.4). 루트 `/`는 x-default(방문자 환경으로 언어 자동 선택)이고, `/ko/` `/en/` `/ja/`는 각자 자기 주소가 canonical이며 서로를 hreflang으로 가리킵니다. `sitemap.xml`에는 네 주소가 각각 들어 있습니다.
+
+`index.html`이나 `i18n/*.json`의 제목·설명을 바꾸면 언어 페이지를 다시 만들어 함께 커밋합니다 (Cloudflare Pages는 빌드 명령이 없음):
 
 ```bash
-python3 work/pass-calendar/build_i18n.py --out work/pass-calendar/dist-i18n
-# 결과: dist-i18n/{ko,en,ja}/index.html (사이트 루트에 두고 /ko/ /en/ /ja/ 로 서빙)
+python3 build_i18n.py --out .
+# 결과: ko/index.html, en/index.html, ja/index.html
 ```
 
-생성 페이지는 `../styles.css`, `../app.js`, `../fonts/*`, `../i18n/*` 상대경로와 `window.__PASS_FORCE_LANG__`으로 해당 언어를 기본으로 엽니다. `--base-url`로 canonical·hreflang 공개 URL을 지정합니다.
+생성 페이지는 `../styles.css`, `../app.js`, `../fonts/*`, `../i18n/*` 상대경로와 `window.__PASS_FORCE_LANG__`으로 해당 언어를 기본으로 엽니다(`?lang=`이 있으면 그 값이 우선). `--base-url`로 canonical·hreflang·og:url 공개 URL을 지정합니다. `node tests/logic-test.js`가 커밋된 페이지의 메타를 확인하고, `tests/verify.py` 24번 그룹이 빌드 결과와 같은지 비교합니다.
 
 ## 배포
 
@@ -134,7 +140,7 @@ python3 work/pass-calendar/build_i18n.py --out work/pass-calendar/dist-i18n
 - 배포 원본은 **`gh-pages` 브랜치**이며 `main`과 항상 같은 내용을 유지합니다.
 - `main`과 `gh-pages`가 같은 커밋을 가리키면 `https://supanu-a.github.io/pass-calendar/` 가 그대로 서빙됩니다.
 - 수정 후: 사이트 루트 파일을 커밋 → `main` 푸시 → 같은 커밋을 `gh-pages`에도 푸시.
-- `sw.js`의 `CACHE_NAME`을 올리면 재방문자 캐시가 갱신됩니다 (현재 `pass-calendar-v4-3`). 새 서비스 워커가 적용되면 `app.js`가 세션당 1회 새로고침하고, 이 기능이 없던 v1~v3 캐시에서 넘어온 창은 `sw.js`가 한 번 다시 엽니다. 삭제 대상은 `pass-calendar-` 접두사 캐시뿐입니다.
+- `sw.js`의 `CACHE_NAME`을 올리면 재방문자 캐시가 갱신됩니다 (현재 `pass-calendar-v4-4`). 새 서비스 워커가 적용되면 `app.js`가 세션당 1회 새로고침하고, 이 기능이 없던 v1~v3 캐시에서 넘어온 창은 `sw.js`가 한 번 다시 엽니다. 삭제 대상은 `pass-calendar-` 접두사 캐시뿐입니다.
 
 ## 알려진 한계
 
@@ -142,4 +148,5 @@ python3 work/pass-calendar/build_i18n.py --out work/pass-calendar/dist-i18n
 - 제외일은 공통 일정 범위 달력에서만 지정할 수 있습니다 (개별 만료일이 공통 종료일을 넘는 구간은 요일·주당 제한만 적용).
 - 계산은 참고용이며 업체의 실제 환불·보강·홀딩 규정이 우선합니다.
 - `_headers`는 GitHub Pages에서 서빙되지 않습니다 (저장소 원본에는 포함).
+- 언어 페이지의 본문 문구는 원본 HTML에서 한국어이고 JS가 해당 언어로 바꿉니다 (head 메타만 정적으로 번역됨).
 - 한국어·일본어 화면의 날짜는 `yyyy-mm-dd`로 표시하며(탭하면 네이티브 날짜 피커), 영어 화면은 열람 브라우저의 로케일 표시를 따릅니다.

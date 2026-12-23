@@ -406,9 +406,12 @@
     return c;
   }
 
+  // 표시 통화의 최소 단위(원·엔 1, 달러 0.01). 이보다 작은 회당가 차이는 동률로 본다.
+  function tieUnit() { return state.currency === 'USD' ? 0.01 : 1; }
+
   function winnerOf(a, b) {
     if (a.calcOk && b.calcOk) {
-      if (Math.abs(a.realPer - b.realPer) <= 1e-9) return 'tie';
+      if (Math.abs(a.realPer - b.realPer) < tieUnit() * (1 - 1e-9)) return 'tie';
       return a.realPer < b.realPer ? 'A' : 'B';
     }
     if (a.calcOk) return 'A';
@@ -759,6 +762,12 @@
     if (!wRes.calcOk || !lRes.calcOk || lRes.price === null || lRes.price <= 0) {
       el.breakevenSec.hidden = true;
       el.breakevenText.textContent = '';
+      return;
+    }
+    // 이긴 쪽이 무료(회당 0)면 본전 횟수를 셀 수 없다.
+    if (!(wRes.realPer > 0)) {
+      el.breakevenSec.hidden = false;
+      el.breakevenText.textContent = t('details.breakevenFree');
       return;
     }
     const n = Math.max(1, Math.ceil(lRes.price / wRes.realPer - 1e-9));

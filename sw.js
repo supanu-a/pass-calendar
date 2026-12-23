@@ -3,12 +3,16 @@
    - Page navigations: network-first so a fresh deploy is picked up immediately.
    - Only same-origin GET requests are handled. */
 const CACHE_PREFIX = 'pass-calendar-';
-const CACHE_NAME = 'pass-calendar-v4-3';
+const CACHE_NAME = 'pass-calendar-v4-4';
 // 이 캐시를 쓰던 배포의 app.js에는 controllerchange 새로고침이 없으므로 SW가 창을 한 번 다시 연다.
+const LANG_PAGES = ['ko', 'en', 'ja'];
 const NO_RELOAD_CACHES = ['pass-calendar-v1', 'pass-calendar-v2-wise', 'pass-calendar-v3-patch'];
 const SHELL = [
   './',
   './index.html',
+  './ko/',
+  './en/',
+  './ja/',
   './styles.css',
   './app.js',
   './fonts/fonts.css',
@@ -71,18 +75,28 @@ self.addEventListener('fetch', (event) => {
         .then((res) => {
           // 앱 문서의 정상 응답만 저장한다 (README 등 다른 문서나 404가 덮어쓰지 않게).
           const scope = new URL(self.registration.scope).pathname;
+          const langPage = LANG_PAGES.find((l) => url.pathname === scope + l + '/' || url.pathname === scope + l + '/index.html');
           if (res.ok && (url.pathname === scope || url.pathname === scope + 'index.html')) {
             const copy = res.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy)).catch(() => {});
+          } else if (res.ok && langPage) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('./' + langPage + '/', copy)).catch(() => {});
           }
           return res;
         })
-        .catch(() => caches.match('./index.html')
+        .catch(() => {
+          // /ko/ /en/ /ja/ 는 자기 언어 페이지로, 나머지는 루트 앱 문서로 폴백한다.
+          const scope = new URL(self.registration.scope).pathname;
+          const langPage = LANG_PAGES.find((l) => url.pathname === scope + l + '/' || url.pathname === scope + l + '/index.html');
+          const first = langPage ? caches.match('./' + langPage + '/') : Promise.resolve(undefined);
+          return first.then((hit) => hit || caches.match('./index.html'))
           .then((hit) => hit || caches.match('./'))
           // Cloudflare Pages는 /index.html → / 리다이렉트를 하며, 리다이렉트된 응답은 화면 이동에 쓸 수 없다.
           .then((hit) => (hit && hit.redirected
             ? new Response(hit.body, { status: hit.status, headers: hit.headers })
-            : hit)))
+            : hit));
+        })
     );
     return;
   }
