@@ -120,7 +120,6 @@
   "details.depletion": "Runs out",
   "details.notExhausted": "Not used up in period",
   "details.breakEven": "Break-even",
-  "details.breakeven": "The {loser} pass needs {n} visits to match the {winner} pass",
   "details.breakevenExtra": "{n} more",
   "details.breakevenImpossible": "Break-even isn't possible in this period",
   "footer.legalAria": "Legal",

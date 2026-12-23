@@ -1189,7 +1189,7 @@ def t10_footer_and_dialogs(browser, c: Checks):
 
 
 def t11_pwa_static(browser, c: Checks):
-    """PWA(매니페스트·아이콘·서비스 워커 캐시 v4·폰트) · hreflang/canonical/OG 메타 · _headers · README."""
+    """PWA(매니페스트·아이콘·서비스 워커 캐시 v4-1·폰트) · hreflang/canonical/OG 메타 · _headers · README."""
     # --- manifest & icons over HTTP
     status, raw, _ = http_get(BASE + 'manifest.json')
     c.eq(status, 200, 'manifest.json HTTP 200')
@@ -1228,7 +1228,7 @@ def t11_pwa_static(browser, c: Checks):
         st, data, _ = http_get(BASE + rel)
         c.ok(st == 200 and len(data) > 1000, f'{rel} HTTP {st} ({len(data)} bytes)')
     sw_txt = (SITE_DIR / 'sw.js').read_text(encoding='utf-8')
-    c.contains("pass-calendar-v4", sw_txt, 'sw.js CACHE_NAME pass-calendar-v4')
+    c.contains("pass-calendar-v4-1", sw_txt, 'sw.js CACHE_NAME pass-calendar-v4-1')
 
     # --- 서비스 워커가 실제 등록되고 앱 셸(폰트 포함)을 사전 캐시하는지 (SW 허용 컨텍스트)
     ctx, page, errs = open_page(browser, block_sw=False)
@@ -1242,11 +1242,11 @@ def t11_pwa_static(browser, c: Checks):
         c.ok(sw_info['active'], '서비스 워커 activated')
         cache_info = page.evaluate("""async () => {
             const keys = await caches.keys();
-            const c = await caches.open('pass-calendar-v4');
+            const c = await caches.open('pass-calendar-v4-1');
             const reqs = await c.keys();
             return { keys, paths: reqs.map((r) => new URL(r.url).pathname).sort() };
         }""")
-        c.ok('pass-calendar-v4' in cache_info['keys'], '캐시 pass-calendar-v4 생성')
+        c.ok('pass-calendar-v4-1' in cache_info['keys'], '캐시 pass-calendar-v4-1 생성')
         for need in ['/index.html', '/styles.css', '/app.js', '/i18n/ko.json', '/i18n/en.json', '/i18n/ja.json',
                      '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png',
                      '/fonts/fonts.css', '/fonts/PretendardVariable.woff2', '/fonts/Inter-700-latin.woff2',
@@ -2023,7 +2023,7 @@ def _upgrade_case(browser, c: Checks, old_cache: str):
         page.wait_for_timeout(1500)
         c.eq(len(loads), settled, f'{old_cache}: 새로고침 반복 없음')
         c.ok(settled <= 3, f'{old_cache}: 진입+다시 열기 {settled}회 이내(3)')
-        c.eq(_cache_keys(page), sorted(['other-app-v1', 'pass-calendar-v4']),
+        c.eq(_cache_keys(page), sorted(['other-app-v1', 'pass-calendar-v4-1']),
              f'{old_cache}: 구 캐시 삭제 · 다른 앱 캐시 유지')
         loads.clear()
         page.reload()
@@ -2077,7 +2077,7 @@ def t21_sw_upgrade(browser, c: Checks):
         _wait_ver(page, 'new')
         _build_site(site, 'next')
         sw = site / 'sw.js'
-        sw.write_text(sw.read_text(encoding='utf-8').replace("'pass-calendar-v4'", "'pass-calendar-v4-next'"),
+        sw.write_text(sw.read_text(encoding='utf-8').replace("'pass-calendar-v4-1'", "'pass-calendar-v4-1-next'"),
                       encoding='utf-8')
         loads.clear()
         page.evaluate('navigator.serviceWorker.getRegistration().then((r) => r.update())')
@@ -2085,7 +2085,7 @@ def t21_sw_upgrade(browser, c: Checks):
         page.wait_for_timeout(2000)
         c.eq(len(loads), 1, '자동 새로고침 정확히 1회')
         c.eq(page.evaluate("sessionStorage.getItem('pc.swReloaded')"), '1', '세션 가드 기록')
-        c.eq(_cache_keys(page), ['pass-calendar-v4-next'], '이전 v4 캐시 삭제')
+        c.eq(_cache_keys(page), ['pass-calendar-v4-1-next'], '이전 v4 캐시 삭제')
     finally:
         safe_close(ctx)
         srv.shutdown()
@@ -2104,7 +2104,7 @@ TESTS = [
     ('08 KO→EN→JA 언어·통화 전환 · 자동 감지 · 금지 문구 비노출', t08_i18n_language_currency),
     ('09 종목별 프리셋 5종 (이름·가격·횟수만 채움)', t09_presets),
     ('10 Step2 자세히 보기: 면책 2줄 · 개인정보처리방침/이용약관/문의 다이얼로그', t10_footer_and_dialogs),
-    ('11 PWA(매니페스트·아이콘·서비스 워커 캐시 v4·폰트) · 메타 · _headers · README', t11_pwa_static),
+    ('11 PWA(매니페스트·아이콘·서비스 워커 캐시 v4-1·폰트) · 메타 · _headers · README', t11_pwa_static),
     ('12 build_i18n.py 정적 다국어 페이지 생성(선택 기능)', t12_build_i18n_script),
     ('13 390×844 모바일 / 1280×800 데스크톱 Step1·Step2 레이아웃 · 가로 스크롤 0 · ₩ 글리프 · 콘솔 오류 0 · 스크린샷', t13_layout_screenshots),
     ('14 2스텝 전환 — 확인 → Step2 표시 → ← 다시 입력 → Step1 복귀·값 유지·재확인 갱신', t14_two_step_transition),
@@ -2114,7 +2114,7 @@ TESTS = [
     ('18 모바일 뒤로가기(2 / 2 → 1 / 2) · 앞으로가기 · ← 다시 입력 동선', t18_mobile_back_history),
     ('19 본전 불가 · 기한 내 못 씀 문구 KO/EN/JA', t19_wording),
     ('20 기본 예시 기간 90일 · 프리셋 기간 유지 · 저장값 우선', t20_default_period),
-    ('21 서비스 워커 교체 — v3·v2 캐시 → v4, 자동 새로고침 1회, 첫 방문 무새로고침, 오프라인', t21_sw_upgrade),
+    ('21 서비스 워커 교체 — v3·v2 캐시 → v4-1, 자동 새로고침 1회, 첫 방문 무새로고침, 오프라인', t21_sw_upgrade),
 ]
 
 

@@ -754,7 +754,6 @@
       el.breakevenText.textContent = '';
       return;
     }
-    const loserL = winner === 'A' ? 'B' : 'A';
     const wRes = winner === 'A' ? a : b;
     const lRes = winner === 'A' ? b : a;
     if (!wRes.calcOk || !lRes.calcOk || lRes.price === null || lRes.price <= 0) {
@@ -764,13 +763,14 @@
     }
     const n = Math.max(1, Math.ceil(lRes.price / wRes.realPer - 1e-9));
     const extra = Math.max(0, n - lRes.usable);
-    // 실제 사용 가능 횟수가 본전 횟수에 못 미치면 "N회 사용해야"가 아니라 불가로 안내한다.
-    let line = extra > 0
-      ? t('details.breakevenImpossible')
-      : t('details.breakeven', { loser: loserL, winner: winner, n: n });
-    if (extra > 0) line += ' · ' + t('details.breakevenExtra', { n: extra });
+    // 비싼 쪽은 본전 횟수가 실제 사용 가능 횟수보다 많다. 오차로 그렇지 않으면 안내를 숨긴다.
+    if (extra <= 0) {
+      el.breakevenSec.hidden = true;
+      el.breakevenText.textContent = '';
+      return;
+    }
     el.breakevenSec.hidden = false;
-    el.breakevenText.textContent = line;
+    el.breakevenText.textContent = t('details.breakevenImpossible') + ' · ' + t('details.breakevenExtra', { n: extra });
   }
 
   function renderResult() {

@@ -117,7 +117,6 @@
   "details.depletion": "使い切る日",
   "details.notExhausted": "期間内に使い切れず",
   "details.breakEven": "損益分岐",
-  "details.breakeven": "{loser}案は{n}回で{winner}案と損益分岐",
   "details.breakevenExtra": "あと{n}回",
   "details.breakevenImpossible": "期間内の損益分岐はできません",
   "footer.legalAria": "法的情報",

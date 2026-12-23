@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-23T12:43:32+09:00",
-  "duration_seconds": 65.85,
+  "generated_at": "2026-12-23T14:24:08+09:00",
+  "duration_seconds": 69.01,
   "site_dir": "/home/user/pass-calendar",
-  "screenshot_dir": "/tmp/claude-0/s/864572614394/scratchpad/final-shots",
+  "screenshot_dir": "/tmp/claude-0/s/864572614394/scratchpad/v41-shots",
   "tests": [
     {
       "name": "01 기본 시나리오 — Step1 입력 → 확인 → Step2 결과: 10회 30만 vs 6회 24만 · 가능 6일 → B 승 · 10,000원 절약",
@@ -10,7 +10,7 @@
       "passed": 64,
       "failed": 0,
       "total": 64,
-      "seconds": 1.08,
+      "seconds": 1.09,
       "failures": []
     },
     {
@@ -19,7 +19,7 @@
       "passed": 43,
       "failed": 0,
       "total": 43,
-      "seconds": 2.04,
+      "seconds": 2.15,
       "failures": []
     },
     {
@@ -28,7 +28,7 @@
       "passed": 45,
       "failed": 0,
       "total": 45,
-      "seconds": 1.07,
+      "seconds": 1.05,
       "failures": []
     },
     {
@@ -37,7 +37,7 @@
       "passed": 25,
       "failed": 0,
       "total": 25,
-      "seconds": 1.15,
+      "seconds": 1.17,
       "failures": []
     },
     {
@@ -46,7 +46,7 @@
       "passed": 38,
       "failed": 0,
       "total": 38,
-      "seconds": 1.96,
+      "seconds": 1.95,
       "failures": []
     },
     {
@@ -55,7 +55,7 @@
       "passed": 42,
       "failed": 0,
       "total": 42,
-      "seconds": 2.54,
+      "seconds": 2.61,
       "failures": []
     },
     {
@@ -64,7 +64,7 @@
       "passed": 50,
       "failed": 0,
       "total": 50,
-      "seconds": 3.49,
+      "seconds": 3.52,
       "failures": []
     },
     {
@@ -73,7 +73,7 @@
       "passed": 92,
       "failed": 0,
       "total": 92,
-      "seconds": 4.35,
+      "seconds": 4.16,
       "failures": []
     },
     {
@@ -91,11 +91,11 @@
       "passed": 26,
       "failed": 0,
       "total": 26,
-      "seconds": 1.86,
+      "seconds": 1.78,
       "failures": []
     },
     {
-      "name": "11 PWA(매니페스트·아이콘·서비스 워커 캐시 v4·폰트) · 메타 · _headers · README",
+      "name": "11 PWA(매니페스트·아이콘·서비스 워커 캐시 v4-1·폰트) · 메타 · _headers · README",
       "status": "PASS",
       "passed": 91,
       "failed": 0,
@@ -109,7 +109,7 @@
       "passed": 30,
       "failed": 0,
       "total": 30,
-      "seconds": 1.27,
+      "seconds": 1.56,
       "failures": []
     },
     {
@@ -118,7 +118,7 @@
       "passed": 60,
       "failed": 0,
       "total": 60,
-      "seconds": 6.15,
+      "seconds": 6.17,
       "failures": []
     },
     {
@@ -136,7 +136,7 @@
       "passed": 25,
       "failed": 0,
       "total": 25,
-      "seconds": 1.43,
+      "seconds": 1.39,
       "failures": []
     },
     {
@@ -145,7 +145,7 @@
       "passed": 17,
       "failed": 0,
       "total": 17,
-      "seconds": 2.06,
+      "seconds": 1.99,
       "failures": []
     },
     {
@@ -154,7 +154,7 @@
       "passed": 30,
       "failed": 0,
       "total": 30,
-      "seconds": 1.44,
+      "seconds": 1.35,
       "failures": []
     },
     {
@@ -163,7 +163,7 @@
       "passed": 15,
       "failed": 0,
       "total": 15,
-      "seconds": 1.04,
+      "seconds": 1.02,
       "failures": []
     },
     {
@@ -172,7 +172,7 @@
       "passed": 14,
       "failed": 0,
       "total": 14,
-      "seconds": 1.76,
+      "seconds": 1.66,
       "failures": []
     },
     {
@@ -181,16 +181,16 @@
       "passed": 12,
       "failed": 0,
       "total": 12,
-      "seconds": 0.96,
+      "seconds": 1.03,
       "failures": []
     },
     {
-      "name": "21 서비스 워커 교체 — v3·v2 캐시 → v4, 자동 새로고침 1회, 첫 방문 무새로고침, 오프라인",
+      "name": "21 서비스 워커 교체 — v3·v2 캐시 → v4-1, 자동 새로고침 1회, 첫 방문 무새로고침, 오프라인",
       "status": "PASS",
       "passed": 26,
       "failed": 0,
       "total": 26,
-      "seconds": 24.51,
+      "seconds": 24.31,
       "failures": []
     }
   ],

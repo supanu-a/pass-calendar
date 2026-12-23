@@ -117,7 +117,6 @@
   "details.depletion": "소진일",
   "details.notExhausted": "기간 내 소진 불가",
   "details.breakEven": "손익분기",
-  "details.breakeven": "{loser}안은 {n}회 사용해야 {winner}안과 본전",
   "details.breakevenExtra": "{n}회 더",
   "details.breakevenImpossible": "기간 안에는 본전 불가",
   "footer.legalAria": "법적 고지",
