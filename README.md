@@ -79,7 +79,7 @@ PT·필라테스·수영·과외·공방 등 **모든 횟수권**을 달력에 �
 | `fonts/` | `fonts.css`(@font-face) · `PretendardVariable.woff2` · `Inter-{500,600,700,800}-latin(-ext).woff2` (로컬 폰트, 오프라인 캐시 포함). `₩`는 Inter latin-ext 글리프 사용. 라이선스: `LICENSE-Pretendard.txt`, `LICENSE-Inter.txt` (SIL Open Font License 1.1) |
 | `build_i18n.py` | (선택) 정적 `/ko/`, `/en/`, `/ja/` 색인 페이지 생성 스크립트 |
 | `manifest.json` | PWA 매니페스트 (`theme_color: #9FE870`, `background_color: #F5F8F0`, 상대경로 `start_url: "./"`, `scope: "./"`, `display: "standalone"`) |
-| `sw.js` | 서비스 워커 — 앱 셸·폰트·i18n·아이콘 사전 캐시(`pass-calendar-v4-4`), 내비게이션 네트워크 우선 + 캐시 폴백 |
+| `sw.js` | 서비스 워커 — 앱 셸·폰트·i18n·아이콘 사전 캐시(`pass-calendar-v4-5`), 내비게이션 네트워크 우선 + 캐시 폴백 |
 | `icons/` | 애시드 그린·포레스트 잉크 아이콘: `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, `apple-touch-icon.png`(180×180), `favicon.svg` |
 | `_headers` | Cloudflare Pages 응답 헤더 (GitHub Pages에서는 `_` 시작 파일이 서빙되지 않아 무시됨) |
 | `robots.txt`, `sitemap.xml` | 검색 색인용 (대표 주소 기준) |
@@ -125,7 +125,7 @@ python3 build_i18n.py --out .
 # 결과: ko/index.html, en/index.html, ja/index.html
 ```
 
-생성 페이지는 `../styles.css`, `../app.js`, `../fonts/*`, `../i18n/*` 상대경로와 `window.__PASS_FORCE_LANG__`으로 해당 언어를 기본으로 엽니다(`?lang=`이 있으면 그 값이 우선). `--base-url`로 canonical·hreflang·og:url 공개 URL을 지정합니다. `node tests/logic-test.js`가 커밋된 페이지의 메타를 확인하고, `tests/verify.py` 24번 그룹이 빌드 결과와 같은지 비교합니다.
+생성 페이지는 본문까지 해당 언어로 미리 렌더링됩니다(v4.5): `data-i18n`·`data-i18n-placeholder`·`data-i18n-aria-label`, 요일 버튼, 달력 요일, 기본 예시 문구, 법적 고지 다이얼로그를 `app.js`의 `applyI18n()`과 같은 값으로 채우므로 JS 없이 받은 HTML도 그 언어입니다. 계산 결과처럼 입력에 따라 바뀌는 숫자는 JS가 다시 그립니다. 생성 페이지는 `../styles.css`, `../app.js`, `../fonts/*`, `../i18n/*` 상대경로와 `window.__PASS_FORCE_LANG__`으로 해당 언어를 기본으로 엽니다(`?lang=`이 있으면 그 값이 우선). `--base-url`로 canonical·hreflang·og:url 공개 URL을 지정합니다. `node tests/logic-test.js`가 커밋된 페이지의 메타를 확인하고, `tests/verify.py` 24번 그룹이 빌드 결과와 같은지 비교합니다.
 
 ## 배포
 
@@ -140,7 +140,7 @@ python3 build_i18n.py --out .
 - 배포 원본은 **`gh-pages` 브랜치**이며 `main`과 항상 같은 내용을 유지합니다.
 - `main`과 `gh-pages`가 같은 커밋을 가리키면 `https://supanu-a.github.io/pass-calendar/` 가 그대로 서빙됩니다.
 - 수정 후: 사이트 루트 파일을 커밋 → `main` 푸시 → 같은 커밋을 `gh-pages`에도 푸시.
-- `sw.js`의 `CACHE_NAME`을 올리면 재방문자 캐시가 갱신됩니다 (현재 `pass-calendar-v4-4`). 새 서비스 워커가 적용되면 `app.js`가 세션당 1회 새로고침하고, 이 기능이 없던 v1~v3 캐시에서 넘어온 창은 `sw.js`가 한 번 다시 엽니다. 삭제 대상은 `pass-calendar-` 접두사 캐시뿐입니다.
+- `sw.js`의 `CACHE_NAME`을 올리면 재방문자 캐시가 갱신됩니다 (현재 `pass-calendar-v4-5`). 새 서비스 워커가 적용되면 `app.js`가 세션당 1회 새로고침하고, 이 기능이 없던 v1~v3 캐시에서 넘어온 창은 `sw.js`가 한 번 다시 엽니다. 삭제 대상은 `pass-calendar-` 접두사 캐시뿐입니다.
 
 ## 알려진 한계
 
@@ -148,5 +148,4 @@ python3 build_i18n.py --out .
 - 제외일은 공통 일정 범위 달력에서만 지정할 수 있습니다 (개별 만료일이 공통 종료일을 넘는 구간은 요일·주당 제한만 적용).
 - 계산은 참고용이며 업체의 실제 환불·보강·홀딩 규정이 우선합니다.
 - `_headers`는 GitHub Pages에서 서빙되지 않습니다 (저장소 원본에는 포함).
-- 언어 페이지의 본문 문구는 원본 HTML에서 한국어이고 JS가 해당 언어로 바꿉니다 (head 메타만 정적으로 번역됨).
 - 한국어·일본어 화면의 날짜는 `yyyy-mm-dd`로 표시하며(탭하면 네이티브 날짜 피커), 영어 화면은 열람 브라우저의 로케일 표시를 따릅니다.

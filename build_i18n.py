@@ -20,6 +20,7 @@ import html
 import json
 import re
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -39,6 +40,168 @@ def load_dicts(root: Path) -> dict[str, dict]:
 def replace_meta_content(doc: str, attr_name: str, attr_val: str, content: str) -> str:
     pat = re.compile(r'(<meta\s+' + re.escape(attr_name) + r'="' + re.escape(attr_val) + r'"\s+content=")[^"]*(")', re.I)
     return pat.sub(lambda m: m.group(1) + html.escape(content, quote=True) + m.group(2), doc, count=1)
+
+
+VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August",
+             "September", "October", "November", "December"]
+
+
+class _Locator(HTMLParser):
+    """시작 태그마다 (태그, 속성, 시작 태그 범위, 안쪽 내용 범위)를 원문 오프셋으로 기록한다."""
+
+    def __init__(self, text: str):
+        super().__init__(convert_charrefs=False)
+        self.text = text
+        self.line_starts = [0]
+        for m in re.finditer("\n", text):
+            self.line_starts.append(m.end())
+        self.stack: list[dict] = []
+        self.elements: list[dict] = []
+
+    def _offset(self) -> int:
+        line, col = self.getpos()
+        return self.line_starts[line - 1] + col
+
+    def handle_starttag(self, tag, attrs):
+        start = self._offset()
+        raw = self.get_starttag_text() or ""
+        el = {"tag": tag, "attrs": dict(attrs), "start": start, "tag_end": start + len(raw),
+              "inner_start": start + len(raw), "inner_end": None}
+        self.elements.append(el)
+        if tag not in VOID_TAGS:
+            self.stack.append(el)
+
+    def handle_endtag(self, tag):
+        pos = self._offset()
+        for i in range(len(self.stack) - 1, -1, -1):
+            if self.stack[i]["tag"] == tag:
+                for el in self.stack[i:]:
+                    if el["inner_end"] is None:
+                        el["inner_end"] = pos
+                del self.stack[i:]
+                return
+
+
+def _fmt(s: str, **kw) -> str:
+    for k, v in kw.items():
+        s = s.replace("{" + k + "}", str(v))
+    return s
+
+
+def _set_attr(start_tag: str, name: str, value: str) -> str:
+    esc = html.escape(value, quote=True)
+    pat = re.compile(r'(\s' + re.escape(name) + r'=")[^"]*(")')
+    if pat.search(start_tag):
+        return pat.sub(lambda m: m.group(1) + esc + m.group(2), start_tag, count=1)
+    close = "/>" if start_tag.endswith("/>") else ">"
+    return start_tag[: -len(close)] + f' {name}="{esc}"' + close
+
+
+def prerender_body(doc: str, lang: str, d: dict) -> str:
+    """app.js applyI18n()가 하는 번역을 정적 HTML에 미리 넣는다(JS 없이도 해당 언어 본문)."""
+    loc = _Locator(doc)
+    loc.feed(doc)
+    loc.close()
+    edits: list[tuple[int, int, str]] = []  # (start, end, replacement)
+
+    def text(key: str):
+        v = d.get(key)
+        return v if isinstance(v, str) else None
+
+    month_counter = {"wd": 0, "cal": 0}
+    ws = d.get("schedule.weekdayShort") or []
+    wf = d.get("schedule.weekdayFull") or []
+    cw = d.get("calendar.weekdays") or []
+    for el in loc.elements:
+        a = el["attrs"]
+        tag_txt = doc[el["start"]:el["tag_end"]]
+        new_tag = tag_txt
+        inner = None
+        if a.get("data-i18n-placeholder") and text(a["data-i18n-placeholder"]) is not None:
+            new_tag = _set_attr(new_tag, "placeholder", text(a["data-i18n-placeholder"]))
+        if a.get("data-i18n-aria-label") and text(a["data-i18n-aria-label"]) is not None:
+            new_tag = _set_attr(new_tag, "aria-label", text(a["data-i18n-aria-label"]))
+        cls = (a.get("class") or "").split()
+        eid = a.get("id")
+        if a.get("data-i18n") and text(a["data-i18n"]) is not None:
+            inner = html.escape(text(a["data-i18n"]), quote=False)
+        elif "weekday-btn" in cls:
+            i = month_counter["wd"]; month_counter["wd"] += 1
+            if i < len(ws): inner = html.escape(ws[i], quote=False)
+            if i < len(wf): new_tag = _set_attr(new_tag, "aria-label", wf[i])
+        elif "cal-wd" in cls:
+            i = month_counter["cal"]; month_counter["cal"] += 1
+            if i < len(cw): inner = html.escape(cw[i], quote=False)
+        elif eid == "langCurrent":
+            inner = lang.upper()
+        elif eid == "calMonthLabel":
+            m = re.match(r"\s*(\d{4})\D+(\d{1,2})", doc[el["inner_start"]:el["inner_end"] or el["inner_start"]])
+            if m:
+                y, mo = int(m.group(1)), int(m.group(2))
+                inner = {"en": f"{MONTHS_EN[mo - 1]} {y}", "ja": f"{y}年{mo}月", "ko": f"{y}년 {mo}월"}[lang]
+        elif eid == "availCount":
+            m = re.search(r"\d+", doc[el["inner_start"]:el["inner_end"] or el["inner_start"]])
+            n = int(m.group(0)) if m else 0
+            key = "schedule.availValueOne" if n == 1 and text("schedule.availValueOne") else "schedule.availValue"
+            if text(key): inner = html.escape(_fmt(text(key), n=n), quote=False)
+        elif eid in ("usableA", "usableB", "wastedA", "wastedB"):
+            m = re.search(r"\d+", doc[el["inner_start"]:el["inner_end"] or el["inner_start"]])
+            n = int(m.group(0)) if m else 0
+            base_key = "pass.usableValue" if eid.startswith("usable") else "pass.wastedValue"
+            key = base_key + "One" if n == 1 and text(base_key + "One") else base_key
+            if text(key): inner = html.escape(_fmt(text(key), n=n), quote=False)
+        elif eid == "resultWinner" and text("result.perVisit"):
+            inner = html.escape(_fmt(text("result.perVisit"), letter="B"), quote=False)
+        elif eid == "diffText" and text("pass.winnerSimple"):
+            inner = html.escape(text("pass.winnerSimple"), quote=False)
+        elif eid == "detailNameA" and text("presets.pt.nameA"):
+            inner = html.escape(text("presets.pt.nameA"), quote=False)
+        elif eid == "detailNameB" and text("presets.pt.nameB"):
+            inner = html.escape(text("presets.pt.nameB"), quote=False)
+        elif "dialog-title" in cls and eid:
+            key = {"dlgPrivacyTitle": "privacy.title", "dlgTermsTitle": "terms.title",
+                   "dlgContactTitle": "contact.title"}.get(eid)
+            if key and text(key): inner = html.escape(text(key), quote=False)
+        if el["tag"] == "input" and eid in ("nameA", "nameB"):
+            key = "presets.pt.nameA" if eid == "nameA" else "presets.pt.nameB"
+            if text(key): new_tag = _set_attr(new_tag, "value", text(key))
+        if new_tag != tag_txt:
+            edits.append((el["start"], el["tag_end"], new_tag))
+        if inner is not None and el["inner_end"] is not None:
+            edits.append((el["inner_start"], el["inner_end"], inner))
+
+    # 다이얼로그 본문: fillDialog()와 같은 문단 구조
+    dialog_keys = {"dlgPrivacy": "privacy.body", "dlgTerms": "terms.body", "dlgContact": "contact.body"}
+    for el in loc.elements:
+        did = el["attrs"].get("id")
+        if did not in dialog_keys:
+            continue
+        for sub in loc.elements:
+            if (sub["start"] > el["start"] and el["inner_end"] and sub["start"] < el["inner_end"]
+                    and "dialog-body" in (sub["attrs"].get("class") or "").split() and sub["inner_end"] is not None):
+                paras = [f"<p>{html.escape(t, quote=False)}</p>" for t in (d.get(dialog_keys[did]) or [])
+                         if isinstance(t, str)]
+                if did == "dlgContact" and text("contact.link"):
+                    paras.append('<p><a href="https://github.com/supanu-a/pass-calendar/issues" target="_blank" '
+                                 f'rel="noopener noreferrer">{html.escape(text("contact.link"), quote=False)}</a></p>')
+                edits.append((sub["inner_start"], sub["inner_end"], "".join(paras)))
+                break
+
+    # 겹치는 편집(바깥 요소 안쪽 + 안쪽 요소)은 없어야 한다: 바깥 data-i18n 이 자식을 덮으면 안쪽 편집은 버린다.
+    edits.sort(key=lambda e: (e[0], -e[1]))
+    kept: list[tuple[int, int, str]] = []
+    for e in edits:
+        if kept and e[0] < kept[-1][1] and not (e[1] <= kept[-1][0]):
+            prev = kept[-1]
+            if prev[0] <= e[0] and e[1] <= prev[1] and prev[0] != prev[1]:
+                # 시작 태그 편집은 그 요소 안쪽 편집과 겹치지 않는다(범위가 붙어 있을 뿐). 진짜 포함만 버린다.
+                continue
+        kept.append(e)
+    out = doc
+    for start, end, rep in sorted(kept, key=lambda e: e[0], reverse=True):
+        out = out[:start] + rep + out[end:]
+    return out
 
 
 def build_lang(template: str, lang: str, d: dict, base_url: str) -> str:
@@ -72,6 +235,14 @@ def build_lang(template: str, lang: str, d: dict, base_url: str) -> str:
         r'(<link\s+rel="alternate"\s+hreflang="x-default"\s+href=")[^"]*(")',
         lambda m: m.group(1) + base + m.group(2), doc, count=1,
     )
+
+    site_name = title.split(" — ")[0] if title else ""
+    if site_name:
+        doc = replace_meta_content(doc, "property", "og:site_name", site_name)
+        doc = replace_meta_content(doc, "name", "apple-mobile-web-app-title", site_name)
+
+    # 2b) body text pre-rendered in this language (same as app.js applyI18n, so the HTML reads right without JS)
+    doc = prerender_body(doc, lang, d)
 
     # 3) relative asset paths -> parent folder (pages live one level down)
     doc = re.sub(r'\b(href|src)="\./', r'\1="../', doc)

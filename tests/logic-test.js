@@ -113,6 +113,15 @@ const OG = { ko: 'ko_KR', en: 'en_US', ja: 'ja_JP' };
   eq(h.includes(`hreflang="x-default" href="${PUBLIC}"`), true, `/${l}/ hreflang x-default`);
   eq(h.includes(`window.__PASS_FORCE_LANG__ = "${l}"`), true, `/${l}/ 강제 언어`);
   eq(/(href|src)="\.\//.test(h), false, `/${l}/ ./ 상대경로 남지 않음`);
+  if (l !== 'ko') {
+    const noComments = h.replace(/<!--[\s\S]*?-->/g, '');
+    eq(/[\uac00-\ud7a3]/.test(noComments), false, `/${l}/ 원본 HTML 에 한국어 없음(미리 렌더링)`);
+  }
+  const esc = (v) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  ['schedule.weekdaysLabel', 'pass.count', 'footer.disclaimer1', 'footer.hub', 'confirm', 'privacy.title']
+    .filter((k) => typeof dict[k] === 'string')
+    .forEach((k) => eq(h.includes('>' + esc(dict[k]) + '<'), true, `/${l}/ 원본 본문 ${k}`));
+  eq(h.includes(`<span id="langCurrent">${l.toUpperCase()}</span>`), true, `/${l}/ 언어 표시 ${l.toUpperCase()}`);
   const title = dict['meta.title'].replace(/&/g, '&amp;');
   eq(h.includes('<title>' + title + '</title>'), true, `/${l}/ 원본 title`);
 });
