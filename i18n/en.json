@@ -133,8 +133,8 @@
   "privacy.title": "Privacy policy",
   "privacy.body": [
     "Every calculation runs inside your browser. Dates, prices, and counts you enter are not sent to or stored on a server.",
-    "A shared link (URL) carries the conditions you entered so others can open the same comparison. Language and currency settings stay in this browser's local storage only.",
-    "If ads are shown, third-party ad providers may use cookies; no personally identifying information is collected."
+    "Language and currency settings and your last inputs (dates, weekdays, counts, prices, expiry and excluded days) stay in this browser's local storage only, so they can be restored on your next visit. A shared link (URL) carries the conditions you entered so others can open the same comparison.",
+    "There are no ads at present. If ads are shown, third-party ad providers may use cookies."
   ],
   "terms.title": "Terms of use",
   "terms.body": [

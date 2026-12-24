@@ -16,6 +16,7 @@ PT·필라테스·수영·과외·공방 같은 횟수권을 2개(A vs B) 놓고
 | v4.3 | 2026-12-23 | `a5dca460` | 손익분기 실패 이유를 `횟수권 한도상 불가` / `일정상 불가`로 분리, `CACHE_NAME = pass-calendar-v4-3` | 로컬 23/23 · 994 체크 |
 | v4.4 | 2026-12-24 | `656a6cc` | `/ko/ /en/ /ja/` 정적 언어 페이지·hreflang·sitemap 4개 URL, 무료 승자 `무료라 비교 불가`, 표시 단위 미만 차이 동률, `404.html`, `CACHE_NAME = pass-calendar-v4-4` | `node tests/logic-test.js` 88/88 · `verify.py` 미실행(브라우저 없음) |
 | v4.5 | 2026-12-24 | `e3207c3` + 후속 | `/en/` `/ja/`(및 `/ko/`) 본문을 빌드 때 해당 언어로 미리 렌더링(예시 금액·가격 기호도 언어 기본 통화 $·¥), `og:site_name`·`apple-mobile-web-app-title` 번역, `CACHE_NAME = pass-calendar-v4-5`. 계산 로직 변경 없음 | `node tests/logic-test.js` 통과 · `verify.py` 미실행(브라우저 없음) |
+| v4.6 | 2026-12-24 | (이 커밋) | 화면 안 개인정보처리방침 문구를 사실대로 수정(KO/EN/JA): 언어·통화와 마지막 입력값이 브라우저 저장소에만 남음, 현재 광고 없음. 확인할 수 없던 "개인을 식별하는 정보는 수집하지 않습니다" 문장 삭제. `CACHE_NAME = pass-calendar-v4-6` | `node tests/logic-test.js` 통과 · `verify.py` 미실행(브라우저 없음) |
 
 ## 정한 것
 - **2스텝 UI**: 입력은 가운데만 → `확인` → 결과가 다음 화면. 첫 화면에 달력·결과·고지를 다 펼치지 않는다.
