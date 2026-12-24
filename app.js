@@ -454,6 +454,7 @@
     el.expiryAText = $('#expiryAText'); el.expiryBText = $('#expiryBText');
 
     el.confirmBtn = $('#confirmBtn');
+    el.clearInputsBtn = $('#clearInputsBtn');
     el.backBtn = $('#backBtn');
 
     el.cardA = $('#cardA'); el.cardB = $('#cardB');
@@ -865,6 +866,23 @@
     if (state.dirty) persistInputs();
   }
 
+  // '입력값 지우기': 저장된 마지막 입력값(passcalc.inputs)을 지우고 입력 칸을 비운다.
+  // 언어·통화 설정은 그대로 둔다. 기간은 비울 수 없어 기본 기간(오늘부터)으로 되돌린다.
+  function clearInputs() {
+    try { localStorage.removeItem(INPUTS_KEY); } catch (e) { /* storage blocked */ }
+    const today = localTodayISO();
+    state.start = today;
+    state.end = addDaysISO(today, DEFAULT_PERIOD_DAYS - 1);
+    state.weekdays = [true, true, true, true, true, true, true];
+    state.cap = null;
+    state.excluded = new Set();
+    ['A', 'B'].forEach(function (L) { state.passes[L] = { name: '', price: '', count: '', expiry: '' }; });
+    state.presetKey = null;
+    state.dirty = false;
+    syncInputs();
+    renderAll();
+  }
+
   // ------------------------------------------------------------------ steps & menu
   function setStep(step, opts) {
     const o = opts || {};
@@ -1129,6 +1147,13 @@
       btn.addEventListener('click', function () { applyPreset(btn.dataset.preset); });
     });
 
+    if (el.clearInputsBtn) {
+      el.clearInputsBtn.addEventListener('click', function () {
+        clearInputs();
+        el.clearInputsBtn.textContent = t('action.cleared');
+        setTimeout(function () { el.clearInputsBtn.textContent = t('action.clearInputs'); }, 2000);
+      });
+    }
     el.confirmBtn.addEventListener('click', function () {
       setStep('result');
       try { el.resultBig.focus({ preventScroll: true }); } catch (e) { /* ignore */ }

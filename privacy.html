@@ -25,7 +25,7 @@
     <p>회원가입·로그인이 없고, 이름·이메일·전화번호 같은 연락처를 입력받지 않습니다.</p>
     <p>입력한 값은 서버로 보내지 않습니다. 계산과 화면 표시는 모두 이용자의 브라우저 안에서 이루어집니다.</p>
   <h2>브라우저에만 남는 값</h2>
-    <p>언어(passcalc.lang)·통화(passcalc.currency) 설정과 마지막 입력값(passcalc.inputs: 기간·요일·횟수·가격·만료일·제외일)을 브라우저의 localStorage에 저장해 다음 방문 때 복원합니다. 이 값은 서버로 보내지 않습니다.</p>
+    <p>언어(passcalc.lang)·통화(passcalc.currency) 설정과 마지막 입력값(passcalc.inputs: 기간·요일·횟수·가격·만료일·제외일)을 브라우저의 localStorage에 저장해 다음 방문 때 복원합니다. 이 값은 서버로 보내지 않습니다. 첫 화면의 ‘입력값 지우기’ 버튼으로 저장된 입력값을 언제든 지울 수 있습니다(언어·통화 설정은 그대로 남습니다).</p>
     <p>새 버전이 적용될 때 화면을 한 번만 새로고침하기 위해 sessionStorage에 표시값을 남기며, 탭을 닫으면 지워집니다.</p>
     <p>앱처럼 빠르게 열리도록 서비스 워커가 화면 파일·글꼴·아이콘을 브라우저 캐시에 저장합니다.</p>
   <h2>주소(URL)에 담기는 값</h2>
@@ -45,7 +45,7 @@
   <h2>Privacy policy (English)</h2>
   <ul>
     <li>No sign-up or login. Calculations run only in your browser; what you enter is not sent to a server.</li>
-    <li>Language, currency and your last inputs (passcalc.lang, passcalc.currency, passcalc.inputs) are kept in your browser&#x27;s localStorage only. A service worker caches the app files.</li>
+    <li>Language, currency and your last inputs (passcalc.lang, passcalc.currency, passcalc.inputs) are kept in your browser&#x27;s localStorage only. You can erase the saved inputs anytime with the “Clear inputs” button on the first screen. A service worker caches the app files.</li>
     <li>A condition link (address) contains the conditions you entered so you can share them.</li>
     <li>No analytics and no ads at present. The site is served by Cloudflare Pages and GitHub Pages, which may process technical data such as IP addresses.</li>
     <li>You can delete stored values by clearing this site&#x27;s data in your browser settings.</li>
@@ -56,7 +56,7 @@
   <h2>プライバシーポリシー(日本語)</h2>
   <ul>
     <li>会員登録・ログインはありません。計算はブラウザ内だけで行い、入力内容をサーバーへ送りません。</li>
-    <li>言語・通貨・最後の入力値(passcalc.lang、passcalc.currency、passcalc.inputs)はブラウザのlocalStorageだけに保存します。サービスワーカーがアプリのファイルをキャッシュします。</li>
+    <li>言語・通貨・最後の入力値(passcalc.lang、passcalc.currency、passcalc.inputs)はブラウザのlocalStorageだけに保存します。最初の画面の「入力値を消去」ボタンで、保存された入力値をいつでも消せます。サービスワーカーがアプリのファイルをキャッシュします。</li>
     <li>条件リンク(アドレス)には共有のために入力した条件が含まれます。</li>
     <li>現在、アクセス解析と広告はありません。サイトはCloudflare PagesとGitHub Pagesで配信され、IPアドレスなどの技術情報が処理される場合があります。</li>
     <li>ブラウザ設定でこのサイトのデータを削除すると、保存された値を消せます。</li>

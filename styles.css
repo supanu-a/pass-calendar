@@ -952,6 +952,13 @@ button { -webkit-tap-highlight-color: transparent; }
   text-decoration: underline; text-underline-offset: 3px;
 }
 .hub-link:hover { color: var(--ink); }
+.clear-row { display: flex; justify-content: center; margin-top: 6px; }
+.clear-btn {
+  min-height: 44px; padding: 0 16px; border: 0; background: none; cursor: pointer;
+  color: var(--ink-2); font-size: 12px; font-weight: 600;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.clear-btn:hover { color: var(--ink); }
 .legal-links button:hover { color: var(--ink); text-decoration-color: var(--ink-2); }
 
 /* ---------- Dialogs ---------- */

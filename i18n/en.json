@@ -111,6 +111,8 @@
   "actions.copy": "Copy link",
   "actions.copied": "Copied",
   "action.confirm": "See result",
+  "action.clearInputs": "Clear inputs",
+  "action.cleared": "Cleared",
   "action.back": "Edit",
   "footer.disclaimer1": "For reference only. Refund, make-up, and hold rights follow each provider's contract.",
   "footer.disclaimer2": "Unofficial independent tool · Nothing you enter is sent to a server.",
@@ -133,7 +135,7 @@
   "privacy.title": "Privacy policy",
   "privacy.body": [
     "Every calculation runs inside your browser. Dates, prices, and counts you enter are not sent to or stored on a server.",
-    "Language and currency settings and your last inputs (dates, weekdays, counts, prices, expiry and excluded days) stay in this browser's local storage only, so they can be restored on your next visit. A shared link (URL) carries the conditions you entered so others can open the same comparison.",
+    "Language and currency settings and your last inputs (dates, weekdays, counts, prices, expiry and excluded days) stay in this browser's local storage only, so they can be restored on your next visit. You can erase the saved inputs anytime with the “Clear inputs” button. A shared link (URL) carries the conditions you entered so others can open the same comparison.",
     "There are no ads at present. If ads are shown, third-party ad providers may use cookies."
   ],
   "terms.title": "Terms of use",

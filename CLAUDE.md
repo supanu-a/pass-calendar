@@ -7,7 +7,7 @@
 ## 배포 순서
 1. 변경 → 로컬 확인: `python3 -m http.server 8000` → `/`, `/en/`, `/ja/`, 없는 주소(404)
 2. `index.html`이나 `i18n/*.json`을 바꿨으면 `python3 build_i18n.py --out .`으로 언어 페이지를 다시 만들어 함께 커밋
-3. 앱 셸을 바꿨으면 `sw.js`의 `CACHE_NAME`을 올린다(현재 `pass-calendar-v4-6`)
+3. 앱 셸을 바꿨으면 `sw.js`의 `CACHE_NAME`을 올린다(현재 `pass-calendar-v4-7`)
 4. `docs/decisions.md` 버전 이력 한 줄 추가 → 커밋
 5. `bash ops/deploy.sh` (verify 통과 → `main` push → 같은 커밋을 `gh-pages`에 push)
 6. 1~2분 뒤 `bash ops/verify_live.sh`
