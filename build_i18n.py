@@ -43,6 +43,21 @@ def replace_meta_content(doc: str, attr_name: str, attr_val: str, content: str) 
 
 
 VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+# app.js PRESETS.pt 와 같은 값(tests/logic-test.js 가 일치 여부를 검사). 기본 예시는 10회 vs 6회, 가능 6일.
+DEFAULT_CUR = {"ko": "KRW", "en": "USD", "ja": "JPY"}
+CUR_SYMBOL = {"KRW": "₩", "USD": "$", "JPY": "¥"}
+PRESET_PT = {"count": (10, 6), "price": {"KRW": (300000, 240000), "USD": (240, 180), "JPY": (30000, 24000)}}
+EXAMPLE_DAYS = 6
+
+
+def _money(cur: str, v: float) -> str:
+    if cur == "USD":
+        txt = f"{v:,.2f}".rstrip("0").rstrip(".")
+    else:
+        txt = f"{round(v):,}"
+    return CUR_SYMBOL[cur] + txt
+
+
 MONTHS_EN = ["January", "February", "March", "April", "May", "June", "July", "August",
              "September", "October", "November", "December"]
 
@@ -109,6 +124,13 @@ def prerender_body(doc: str, lang: str, d: dict) -> str:
         v = d.get(key)
         return v if isinstance(v, str) else None
 
+    cur = DEFAULT_CUR[lang]
+    prices = PRESET_PT["price"][cur]
+    ca, cb = PRESET_PT["count"]
+    real_a, real_b = prices[0] / min(ca, EXAMPLE_DAYS), prices[1] / min(cb, EXAMPLE_DAYS)
+    money_text = {"realPerA": _money(cur, real_a), "realPerB": _money(cur, real_b),
+                  "listPerA": _money(cur, prices[0] / ca), "listPerB": _money(cur, prices[1] / cb),
+                  "resultBig": _money(cur, min(real_a, real_b))}
     month_counter = {"wd": 0, "cal": 0}
     ws = d.get("schedule.weekdayShort") or []
     wf = d.get("schedule.weekdayFull") or []
@@ -163,6 +185,12 @@ def prerender_body(doc: str, lang: str, d: dict) -> str:
             key = {"dlgPrivacyTitle": "privacy.title", "dlgTermsTitle": "terms.title",
                    "dlgContactTitle": "contact.title"}.get(eid)
             if key and text(key): inner = html.escape(text(key), quote=False)
+        if el["tag"] == "input" and eid in ("priceA", "priceB"):
+            new_tag = _set_attr(new_tag, "value", str(prices[0 if eid == "priceA" else 1]))
+        if "data-cur-symbol" in a:
+            inner = CUR_SYMBOL[cur]
+        elif eid in money_text:
+            inner = money_text[eid]
         if el["tag"] == "input" and eid in ("nameA", "nameB"):
             key = "presets.pt.nameA" if eid == "nameA" else "presets.pt.nameB"
             if text(key): new_tag = _set_attr(new_tag, "value", text(key))

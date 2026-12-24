@@ -125,6 +125,22 @@ const OG = { ko: 'ko_KR', en: 'en_US', ja: 'ja_JP' };
   const title = dict['meta.title'].replace(/&/g, '&amp;');
   eq(h.includes('<title>' + title + '</title>'), true, `/${l}/ 원본 title`);
 });
+// build_i18n.py 의 예시 값 표가 app.js PRESETS.pt 와 같은지
+{
+  const b = read('build_i18n.py');
+  const m = src.match(/pt:\s*\{ count: \[(\d+), (\d+)\], price: \{ KRW: \[(\d+), (\d+)\], USD: \[(\d+), (\d+)\], JPY: \[(\d+), (\d+)\] \} \}/);
+  eq(!!m, true, 'app.js PRESETS.pt 읽기');
+  if (m) {
+    eq(b.includes(`"count": (${m[1]}, ${m[2]})`), true, 'build 예시 횟수 = app.js');
+    eq(b.includes(`"KRW": (${m[3]}, ${m[4]}), "USD": (${m[5]}, ${m[6]}), "JPY": (${m[7]}, ${m[8]})`), true, 'build 예시 가격 = app.js');
+  }
+  const SYM = { en: '$', ja: '¥' };
+  ['en', 'ja'].forEach((l) => {
+    const h = read(l + '/index.html');
+    eq(/₩\d/.test(h), false, `/${l}/ 원본 금액에 ₩ 없음`);
+    eq(h.includes(`data-cur-symbol>${SYM[l]}<`), true, `/${l}/ 가격 앞 통화 기호 ${SYM[l]}`);
+  });
+}
 const sm = read('sitemap.xml');
 eq((sm.match(/<loc>([^<]+)<\/loc>/g) || []).map((x) => x.replace(/<\/?loc>/g, '')),
   [PUBLIC, PUBLIC + 'ko/', PUBLIC + 'en/', PUBLIC + 'ja/'], 'sitemap URL 4개');

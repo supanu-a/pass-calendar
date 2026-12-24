@@ -15,7 +15,7 @@ PT·필라테스·수영·과외·공방 같은 횟수권을 2개(A vs B) 놓고
 | v4.2 | 2026-12-23 | `cf872cc8` | 대표 주소를 Cloudflare Pages로 통일, `robots.txt`·`sitemap.xml`, 푸터 허브 링크, `CACHE_NAME = pass-calendar-v4-2` | 로컬 22/22 · 935 체크 |
 | v4.3 | 2026-12-23 | `a5dca460` | 손익분기 실패 이유를 `횟수권 한도상 불가` / `일정상 불가`로 분리, `CACHE_NAME = pass-calendar-v4-3` | 로컬 23/23 · 994 체크 |
 | v4.4 | 2026-12-24 | `656a6cc` | `/ko/ /en/ /ja/` 정적 언어 페이지·hreflang·sitemap 4개 URL, 무료 승자 `무료라 비교 불가`, 표시 단위 미만 차이 동률, `404.html`, `CACHE_NAME = pass-calendar-v4-4` | `node tests/logic-test.js` 88/88 · `verify.py` 미실행(브라우저 없음) |
-| v4.5 | 2026-12-24 | (이 커밋) | `/en/` `/ja/`(및 `/ko/`) 본문을 빌드 때 해당 언어로 미리 렌더링, `og:site_name`·`apple-mobile-web-app-title` 번역, `CACHE_NAME = pass-calendar-v4-5`. 계산 로직 변경 없음 | `node tests/logic-test.js` 통과 · `verify.py` 미실행(브라우저 없음) |
+| v4.5 | 2026-12-24 | `e3207c3` + 후속 | `/en/` `/ja/`(및 `/ko/`) 본문을 빌드 때 해당 언어로 미리 렌더링(예시 금액·가격 기호도 언어 기본 통화 $·¥), `og:site_name`·`apple-mobile-web-app-title` 번역, `CACHE_NAME = pass-calendar-v4-5`. 계산 로직 변경 없음 | `node tests/logic-test.js` 통과 · `verify.py` 미실행(브라우저 없음) |
 
 ## 정한 것
 - **2스텝 UI**: 입력은 가운데만 → `확인` → 결과가 다음 화면. 첫 화면에 달력·결과·고지를 다 펼치지 않는다.
@@ -63,3 +63,4 @@ PT·필라테스·수영·과외·공방 같은 횟수권을 2개(A vs B) 놓고
 
 ## v4.5 변경 내용 (2026-12-24, 찬우님 결정: 추천대로)
 - **언어 페이지 미리 렌더링**: v4.4에서는 `/en/` `/ja/` 원본 HTML의 본문이 한국어였고 JS가 바꿨음(검색·미리보기에 불리). `build_i18n.py`가 `applyI18n()`과 같은 번역을 정적 HTML에 넣어, JS 없이 받은 HTML도 영어·일본어로 읽힘. `app.js`·계산 로직은 그대로.
+- **예시 금액**: 언어 페이지의 기본 예시 가격·통화 기호·결과 예시 금액을 그 언어의 기본 통화(EN `$`, JA `¥`)로 맞춤. 값은 `app.js` `PRESETS.pt`와 같고 `tests/logic-test.js`가 일치를 검사.
