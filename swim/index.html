@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>수영장 횟수권 회당 가격 계산 — 제외일·만료일 반영</title>
+  <meta name="description" content="수영 10회권·20회권을 휴장일과 주당 이용 횟수를 반영해 실제 회당 가격으로 계산합니다. 기한 내 못 쓰는 횟수도 표시합니다.">
+  <link rel="canonical" href="https://pass-calendar.pages.dev/swim/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="횟수권 A vs B">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="수영장 횟수권 회당 가격 계산 — 제외일·만료일 반영">
+  <meta property="og:description" content="수영 10회권·20회권을 휴장일과 주당 이용 횟수를 반영해 실제 회당 가격으로 계산합니다. 기한 내 못 쓰는 횟수도 표시합니다.">
+  <meta property="og:url" content="https://pass-calendar.pages.dev/swim/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="수영장 횟수권 회당 가격 계산 — 제외일·만료일 반영">
+  <meta name="twitter:description" content="수영 10회권·20회권을 휴장일과 주당 이용 횟수를 반영해 실제 회당 가격으로 계산합니다. 기한 내 못 쓰는 횟수도 표시합니다.">
+  <meta name="theme-color" content="#163300">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23163300'/%3E%3Crect x='12' y='16' width='40' height='32' rx='8' fill='%239FE870'/%3E%3Cpath d='M22 32h20M32 24v16' stroke='%23163300' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+    @import url('../fonts/fonts.css');
+    :root {
+      --acid: #9FE870; --acid-hover: #93DF62; --ink: #163300; --ink-2: #5E7A4E; --ink-3: #7C9370;
+      --line: #E6ECE0; --mint: #E2F6D5; --soft: #EEF3E8; --app-bg: #F5F8F0; --card: #FFFFFF;
+      --text-body: #42563A; --radius-card: 22px; --shadow-card: 0 10px 28px rgba(22, 51, 0, .07);
+      --font: 'Inter', 'Pretendard', system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR',
+        'Noto Sans CJK KR', 'Malgun Gothic', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; background: var(--app-bg); }
+    body {
+      margin: 0; min-height: 100vh; color: var(--ink); background: var(--app-bg);
+      font-family: var(--font); font-size: 15px; font-weight: 500; line-height: 1.55;
+      word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased;
+      font-feature-settings: "tnum" 1;
+    }
+    h1, h2, h3, p, ul, ol, dl, dd, dt, figure { margin: 0; }
+    h1, h2, h3 { text-decoration: none; border: 0; box-shadow: none; background-image: none; color: var(--ink); font-weight: 700; }
+    a { color: var(--ink); text-underline-offset: 2px; }
+    a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 8px; }
+    .skip-link {
+      position: absolute; left: -9999px; top: 8px; z-index: 200; padding: 8px 12px; border-radius: 10px;
+      background: var(--ink); color: #fff; font-size: 13px; font-weight: 700; text-decoration: none;
+    }
+    .skip-link:focus { left: 12px; }
+    .shell { display: flex; justify-content: center; }
+    .app { width: 100%; max-width: 470px; min-height: 100vh; min-height: 100dvh; background: var(--app-bg); padding: 10px 20px 28px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0 10px; }
+    .brand { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-size: 17px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--acid); box-shadow: 0 0 0 3px var(--ink); flex: none; }
+    .back-link {
+      flex: none; display: inline-flex; align-items: center; min-height: 38px; padding: 0 13px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--line); color: var(--ink); font-size: 13px; font-weight: 700;
+      text-decoration: none; white-space: nowrap;
+    }
+    .crumbs { font-size: 12px; color: var(--ink-3); margin: 0 0 12px; }
+    .crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; list-style: none; margin: 0; padding: 0; }
+    .crumbs a { color: inherit; text-decoration: none; }
+    .crumbs li + li::before { content: "›"; margin-right: 4px; color: #B4C3AA; }
+    .crumbs [aria-current] { color: var(--ink-2); font-weight: 600; }
+    h1 { font-size: 26px; line-height: 1.28; letter-spacing: -0.025em; margin: 0 0 10px; }
+    h2 { font-size: 19px; line-height: 1.35; letter-spacing: -0.015em; margin: 26px 0 9px; }
+    h3 { font-size: 15px; line-height: 1.4; margin: 0 0 4px; }
+    .lede {
+      font-size: 15px; line-height: 1.62; color: var(--ink); background: var(--card); border-radius: var(--radius-card);
+      padding: 15px 16px; margin: 0 0 8px; box-shadow: var(--shadow-card);
+    }
+    p { font-size: 14.5px; line-height: 1.65; color: var(--text-body); margin: 0 0 10px; }
+    .card { background: var(--card); border-radius: var(--radius-card); padding: 15px 16px; margin: 0 0 12px; box-shadow: var(--shadow-card); }
+    .card p:last-child { margin-bottom: 0; }
+    .small { font-size: 12.5px; line-height: 1.6; color: var(--ink-3); }
+    .steps { margin: 0; padding-left: 19px; font-size: 14px; line-height: 1.65; color: var(--text-body); }
+    .steps li { margin: 0 0 6px; }
+    .steps li:last-child { margin-bottom: 0; }
+    .table-wrap {
+      width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; background: var(--card);
+      border-radius: 16px; box-shadow: var(--shadow-card); margin: 0 0 12px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.45; }
+    .table-wrap.wide table { min-width: var(--tw, 560px); }
+    th, td { padding: 9px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+    th { background: var(--soft); color: var(--ink); font-weight: 700; white-space: normal; }
+    tr:last-child td { border-bottom: 0; }
+    th.num, td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    td.num { font-weight: 700; color: var(--ink); }
+    .win { color: var(--ink); font-weight: 700; background: var(--mint); }
+    .muted { color: var(--ink-3); font-weight: 500; }
+    .cta {
+      display: flex; align-items: center; justify-content: center; min-height: 52px; margin: 18px 0 4px;
+      padding: 0 18px; border-radius: 16px; background: var(--acid); color: var(--ink); text-decoration: none;
+      font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+    }
+    .cta:hover { background: var(--acid-hover); }
+    .faq { margin-top: 4px; }
+    .qa { background: var(--card); border-radius: 16px; padding: 13px 14px; margin: 0 0 9px; box-shadow: 0 4px 14px rgba(22, 51, 0, .05); }
+    .qa p { font-size: 13.5px; line-height: 1.62; margin: 0; }
+    .related { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+    .related a {
+      display: inline-flex; align-items: center; min-height: 40px; padding: 0 13px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--line); color: var(--ink); font-size: 13px; font-weight: 600; text-decoration: none;
+    }
+    .disclaimer { font-size: 12px; line-height: 1.65; color: var(--ink-3); margin: 22px 0 0; padding: 0 2px; }
+    .disclaimer p { font-size: 12px; line-height: 1.65; margin: 0 0 5px; color: inherit; }
+    .foot { margin-top: 18px; padding: 14px 0 0; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-3); display: flex; flex-direction: column; gap: 4px; }
+    .foot a { color: var(--ink); font-weight: 700; }
+    .foot-links { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+    @media (min-width: 720px) {
+      .shell { padding: 24px 0; align-items: flex-start; }
+      .app {
+        max-width: 760px; min-height: 0; border-radius: 28px; box-shadow: 0 18px 44px rgba(22, 51, 0, .12);
+        padding: 22px 34px 30px;
+      }
+      h1 { font-size: 32px; }
+      h2 { font-size: 22px; margin-top: 32px; }
+      .lede { font-size: 16px; padding: 18px 20px; }
+      p { font-size: 15px; }
+      .card { padding: 18px 20px; }
+      table { font-size: 13.5px; }
+    }
+    @media (min-width: 1000px) {
+      .app { max-width: 880px; }
+    }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "계산기 1·2·3·4",
+      "item": "https://tools-123.pages.dev/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "횟수권 A vs B",
+      "item": "https://pass-calendar.pages.dev/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "수영 횟수권",
+      "item": "https://pass-calendar.pages.dev/swim/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "횟수권 A vs B — 수영 횟수권",
+  "url": "https://pass-calendar.pages.dev/swim/",
+  "description": "수영 10회권·20회권을 휴장일과 주당 이용 횟수를 반영해 실제 회당 가격으로 계산합니다. 기한 내 못 쓰는 횟수도 표시합니다.",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Any",
+  "isAccessibleForFree": true,
+  "inLanguage": "ko",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "KRW"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "계산기 1·2·3·4",
+    "url": "https://tools-123.pages.dev/"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "수영장 횟수권 실제 회당가는 어떻게 계산되나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "가격을 기한 안에 실제로 사용할 수 있는 횟수로 나눕니다. 수영 10회권 150,000원을 6번만 쓸 수 있으면 25,000원, 10번을 다 쓰면 15,000원입니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "수영장 휴관일은 어떻게 넣나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "정기 휴관 요일은 가능 요일 버튼을 꺼서 반영하고, 특정 날짜 휴장은 달력에서 그 날짜를 눌러 제외일로 표시합니다. 가능 요일에 해당하는 날만 셉니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "수영 10회권과 5회권 중 어느 쪽이 유리한가요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "기한 안에 10회를 다 쓸 수 있으면 10회권이 15,000원, 5회권은 17,000원으로 10회권이 2,000원 유리합니다. 기한이 짧아 10회권을 6번밖에 못 쓰면 25,000원이 되어 5회권 17,000원이 8,000원 유리합니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "주 3회까지만 갈 수 있으면 어떻게 설정하나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "추가 설정의 주당 최대에 3을 넣습니다. 주당 최대는 월요일부터 일요일까지의 주마다 적용되고, 그 주에서 가능한 날짜 중 앞쪽 것부터 셉니다."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문 바로가기</a>
+  <div class="shell">
+    <div class="app">
+      <header class="topbar">
+        <a class="brand" href="/"><span class="brand-dot" aria-hidden="true"></span>횟수권 비교</a>
+        <a class="back-link" href="/">← 계산기로</a>
+      </header>
+      <nav class="crumbs" aria-label="현재 위치"><ol><li><a href="https://tools-123.pages.dev/">계산기 1·2·3·4</a></li><li><a href="/">횟수권 A vs B</a></li><li aria-current="page">수영 횟수권</li></ol></nav>
+      <main id="main">
+        <h1>수영 횟수권, 실제 회당 얼마인가요?</h1>
+        <p class="lede">수영 10회권 150,000원(표시 15,000원/회)은 기한 안에 화·금만 6번 가능하면 실제 회당 ₩25,000이 됩니다. 같은 조건에서 5회권 85,000원(₩17,000/회)이 회당 ₩8,000 더 저렴합니다. 60일로 늘려 10회를 채우면 다시 ₩15,000이 됩니다.</p>
+<div class="card"><ol class="steps"><li>수영 10회권 150,000원(표시 15,000원/회), 5회권 85,000원(표시 17,000원/회) 기준입니다.</li><li>휴관일은 가능 요일에서 빼거나 달력에서 제외일로 찍습니다.</li><li>실제 회당가 = 가격 ÷ 기한 안에 실제로 쓸 수 있는 횟수</li></ol></div>
+<h2>휴관일과 기간에 따른 실제 회당가</h2>
+<div class="table-wrap wide" style="--tw:820px"><table><thead><tr><th>조건</th><th>10회권 가능일</th><th>10회권 실제 사용</th><th>10회권 실제 회당가</th><th>5회권 실제 회당가</th><th>링크</th></tr></thead><tbody><tr><td>90일 · 모든 요일</td><td>90일</td><td>10회 · 0회 못 씀</td><td class="win"><span class="win">₩15,000</span></td><td><span class="">₩17,000</span></td><td><a href="/?lang=ko&amp;cur=KRW&amp;s=2026-12-25&amp;e=2027-03-24&amp;wd=1234567&amp;cap=&amp;x=&amp;an=%EC%88%98%EC%98%81%2010%ED%9A%8C&amp;ap=150000&amp;ac=10&amp;ae=&amp;bn=%EC%88%98%EC%98%81%205%ED%9A%8C&amp;bp=85000&amp;bc=5&amp;be=">조건 열기</a></td></tr><tr><td>30일 · 월 휴관</td><td>26일</td><td>10회 · 0회 못 씀</td><td class="win"><span class="win">₩15,000</span></td><td><span class="">₩17,000</span></td><td><a href="/?lang=ko&amp;cur=KRW&amp;s=2026-12-25&amp;e=2027-01-23&amp;wd=234567&amp;cap=&amp;x=&amp;an=%EC%88%98%EC%98%81%2010%ED%9A%8C&amp;ap=150000&amp;ac=10&amp;ae=&amp;bn=%EC%88%98%EC%98%81%205%ED%9A%8C&amp;bp=85000&amp;bc=5&amp;be=">조건 열기</a></td></tr><tr><td>60일 · 화·금, 1/1·1/5 제외</td><td>15일</td><td>10회 · 0회 못 씀</td><td class="win"><span class="win">₩15,000</span></td><td><span class="">₩17,000</span></td><td><a href="/?lang=ko&amp;cur=KRW&amp;s=2026-12-25&amp;e=2027-02-22&amp;wd=25&amp;cap=&amp;x=2027-01-01%2C2027-01-05&amp;an=%EC%88%98%EC%98%81%2010%ED%9A%8C&amp;ap=150000&amp;ac=10&amp;ae=&amp;bn=%EC%88%98%EC%98%81%205%ED%9A%8C&amp;bp=85000&amp;bc=5&amp;be=">조건 열기</a></td></tr><tr><td>20일 · 화·금</td><td>6일</td><td>6회 · 4회 못 씀</td><td><span class="">₩25,000</span></td><td class="win"><span class="win">₩17,000</span></td><td><a href="/?lang=ko&amp;cur=KRW&amp;s=2026-12-25&amp;e=2027-01-13&amp;wd=25&amp;cap=&amp;x=&amp;an=%EC%88%98%EC%98%81%2010%ED%9A%8C&amp;ap=150000&amp;ac=10&amp;ae=&amp;bn=%EC%88%98%EC%98%81%205%ED%9A%8C&amp;bp=85000&amp;bc=5&amp;be=">조건 열기</a></td></tr></tbody></table></div>
+<div class="card"><p>20일 동안 화·금만 가능하면 6번뿐이라 10회권은 6번만 쓰고 실제 회당가가 ₩25,000까지 올라갑니다. 이때는 5회권 ₩17,000이 회당 ₩8,000 더 저렴합니다.</p><p class="small">60일로 늘리고 1월 1일·1월 5일을 제외일로 찍으면 가능일이 15일이 되어 10회를 다 채우고 ₩15,000이 됩니다.</p></div>
+<h2>휴관일이 있는 수영장 입력 순서</h2>
+<div class="card"><ol class="steps"><li>첫 화면의 '추가 설정'에서 주당 최대 회 수를 정합니다(예: 주 3회면 3).</li><li>가능 요일에서 휴관 요일을 끕니다. 예를 들어 월요일 휴관이면 '월' 버튼을 누릅니다.</li><li>달력에서 공휴일·수영장 휴장일을 눌러 제외일로 표시합니다.</li><li>A 10회권·B 5회권 가격과 횟수를 넣고 확인을 누릅니다.</li></ol></div>
+<div class="card"><p class="small">제외일은 계산 기간 안의 날짜만 반영됩니다. 기간을 바꾸면 기간 밖 제외일은 자동으로 지워집니다. <a href="/?lang=ko&amp;cur=KRW&amp;s=2026-12-25&amp;e=2027-03-24&amp;wd=1234567&amp;cap=&amp;x=&amp;an=%EC%88%98%EC%98%81%2010%ED%9A%8C&amp;ap=150000&amp;ac=10&amp;ae=&amp;bn=%EC%88%98%EC%98%81%205%ED%9A%8C&amp;bp=85000&amp;bc=5&amp;be=">이 조건을 계산기에서 열기 →</a></p></div>
+      <a class="cta" href="/">내 수영 횟수권 조건으로 계산하기 →</a>
+      <section class="faq" aria-labelledby="faqTitle">
+  <h2 id="faqTitle">자주 묻는 질문</h2>
+  <div class="qa"><h3>수영장 횟수권 실제 회당가는 어떻게 계산되나요?</h3><p>가격을 기한 안에 실제로 사용할 수 있는 횟수로 나눕니다. 수영 10회권 150,000원을 6번만 쓸 수 있으면 25,000원, 10번을 다 쓰면 15,000원입니다.</p></div>
+  <div class="qa"><h3>수영장 휴관일은 어떻게 넣나요?</h3><p>정기 휴관 요일은 가능 요일 버튼을 꺼서 반영하고, 특정 날짜 휴장은 달력에서 그 날짜를 눌러 제외일로 표시합니다. 가능 요일에 해당하는 날만 셉니다.</p></div>
+  <div class="qa"><h3>수영 10회권과 5회권 중 어느 쪽이 유리한가요?</h3><p>기한 안에 10회를 다 쓸 수 있으면 10회권이 15,000원, 5회권은 17,000원으로 10회권이 2,000원 유리합니다. 기한이 짧아 10회권을 6번밖에 못 쓰면 25,000원이 되어 5회권 17,000원이 8,000원 유리합니다.</p></div>
+  <div class="qa"><h3>주 3회까지만 갈 수 있으면 어떻게 설정하나요?</h3><p>추가 설정의 주당 최대에 3을 넣습니다. 주당 최대는 월요일부터 일요일까지의 주마다 적용되고, 그 주에서 가능한 날짜 중 앞쪽 것부터 셉니다.</p></div>
+</section>
+      <nav class="related" aria-label="관련 페이지"><a href="/pt/">PT 10회권</a><a href="/break-even/">손익분기 계산법</a><a href="/expiry/">유효기간·제외일</a><a href="/refund/">환불 기준</a><a href="/faq/">FAQ</a></nav>
+      <div class="disclaimer">
+        <p>단순 참고용 계산입니다. 환불·보강·홀딩 권리는 각 업체 계약서를 기준으로 합니다.</p>
+        <p>비공식 독립 도구 · 입력값은 서버로 전송되지 않습니다. 조건 링크(URL)에는 공유를 위해 입력한 조건값이 포함됩니다.</p>
+        <p>기준일 2026-12-25</p>
+      </div>
+
+      <footer class="foot">
+        <span class="foot-links"><a href="/">← 횟수권 A vs B</a><a href="https://tools-123.pages.dev/" target="_blank" rel="noopener noreferrer">다른 계산기 보기 — 계산기 1·2·3·4</a></span>
+        <span>비공식 독립 도구 · 입력 조건으로 계산합니다.</span>
+      </footer>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

@@ -64,6 +64,10 @@ from playwright.sync_api import sync_playwright  # noqa: E402
 BASE = ''
 ORIGIN = ''
 PUBLIC_BASE = 'https://pass-calendar.pages.dev/'
+# 2026-12-25 SEO Phase 2 서브페이지 7장 + Google Search Console 소유권 인증 파일
+SEO_SUBPAGES = ['pt', 'pilates', 'swim', 'break-even', 'expiry', 'refund', 'faq']
+GSC_FILE = 'google958add09e59c6094.html'
+GSC_BODY = 'google-site-verification: google958add09e59c6094.html'
 
 
 # --------------------------------------------------------------------------- HTTP helpers
@@ -1983,12 +1987,29 @@ def t22_canonical_and_hub(browser, c: Checks):
         root = ET.fromstring((SITE_DIR / 'sitemap.xml').read_bytes())
         ns = {'s': 'http://www.sitemaps.org/schemas/sitemap/0.9', 'x': 'http://www.w3.org/1999/xhtml'}
         c.eq([e.text for e in root.findall('s:url/s:loc', ns)],
-             [PUBLIC_BASE, PUBLIC_BASE + 'ko/', PUBLIC_BASE + 'en/', PUBLIC_BASE + 'ja/'], 'sitemap URL 4개')
-        c.eq([e.text for e in root.findall('s:url/s:lastmod', ns)], ['2026-12-24'] * 4, 'sitemap lastmod')
-        for u in root.findall('s:url', ns):
+             [PUBLIC_BASE, PUBLIC_BASE + 'ko/', PUBLIC_BASE + 'en/', PUBLIC_BASE + 'ja/']
+             + [PUBLIC_BASE + s + '/' for s in SEO_SUBPAGES], 'sitemap URL 11개')
+        c.eq([e.text for e in root.findall('s:url/s:lastmod', ns)], ['2026-12-24'] * 4 + ['2026-12-25'] * 7,
+             'sitemap lastmod')
+        for u in root.findall('s:url', ns)[:4]:
             c.eq({e.get('hreflang'): e.get('href') for e in u.findall('x:link', ns)}, alts,
                  f'sitemap {u.find("s:loc", ns).text} hreflang 4종')
         c.eq({e.get('hreflang'): e.get('href') for e in root.findall('s:url/x:link', ns)}, alts, 'sitemap hreflang')
+        for u in root.findall('s:url', ns)[4:]:
+            c.eq(u.findall('x:link', ns), [], f'sitemap {u.find("s:loc", ns).text} 서브페이지 hreflang 없음')
+        g = page.request.get(BASE + GSC_FILE)
+        c.eq(g.status, 200, 'GSC 인증 파일 200')
+        c.eq(g.text(), GSC_BODY, 'GSC 인증 파일 본문')
+        red = (SITE_DIR / '_redirects').read_text(encoding='utf-8')
+        c.contains(f'/{GSC_FILE} /google958add09e59c6094.txt 200', red, '_redirects: GSC 인증 파일 200 프록시')
+        c.eq(attr(page, 'meta[property="og:image"]', 'content'), PUBLIC_BASE + 'og-image.png', 'og:image')
+        for s in SEO_SUBPAGES:
+            r = page.request.get(BASE + f'{s}/')
+            sub = r.text() if r.status == 200 else ''
+            c.eq(r.status, 200, f'/{s}/ 200')
+            c.ok('noindex' not in sub, f'/{s}/ noindex 없음')
+            c.eq(re.findall(r'<meta name="robots"', sub), [], f'/{s}/ robots 메타 없음')
+            c.eq(re.findall(r'<link rel="canonical" href="([^"]+)"', sub), [PUBLIC_BASE + s + '/'], f'/{s}/ canonical')
 
         confirm(page)
         open_more(page)

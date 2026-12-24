@@ -82,7 +82,11 @@ PT·필라테스·수영·과외·공방 등 **모든 횟수권**을 달력에 �
 | `sw.js` | 서비스 워커 — 앱 셸·폰트·i18n·아이콘 사전 캐시(`pass-calendar-v4-7`), 내비게이션 네트워크 우선 + 캐시 폴백 |
 | `icons/` | 애시드 그린·포레스트 잉크 아이콘: `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, `apple-touch-icon.png`(180×180), `favicon.svg` |
 | `_headers` | Cloudflare Pages 응답 헤더 (GitHub Pages에서는 `_` 시작 파일이 서빙되지 않아 무시됨) |
-| `robots.txt`, `sitemap.xml` | 검색 색인용 (대표 주소 기준) |
+| `_redirects` | Cloudflare Pages 리디렉트 — GSC 인증 `.html` 주소만 `.txt`로 200 프록시 (308 회피) |
+| `google958add09e59c6094.html` · `google958add09e59c6094.txt` | Google Search Console HTML 파일 소유권 인증(53B). `.txt`는 Cloudflare Pages 200 프록시용 사본 |
+| `robots.txt`, `sitemap.xml` | 검색 색인용 (대표 주소 기준, 11 URL = `/` `/ko/` `/en/` `/ja/` + 서브페이지 7) |
+| `pt/` · `pilates/` · `swim/` · `break-even/` · `expiry/` · `refund/` · `faq/` | SEO 서브페이지 7장 (`index.html` — 자체 완결형, 인라인 CSS·JSON-LD). 2026-12-25 Phase 2, canonical은 각자 주소 |
+| `docs/seo-phase2.md` | SEO Phase 2 서브페이지 7장 — 슬러그·title·JSON-LD·숫자 대조 근거 요약 |
 | `tests/verify.py` | Playwright 자동 검증 (아래 실행법) |
 | `tests/logic-test.js` | 브라우저 없이 도는 계산 경계(윤년·만료일·동률·손익분기)·SEO 정적 점검 (`node tests/logic-test.js`) |
 | `tests/fixtures/sw-v3-patch.js` | 캐시 교체 회귀 테스트용 v3 서비스 워커 사본 |
@@ -112,7 +116,7 @@ python3 work/pass-calendar/tests/verify.py
   - Wise 리디자인 필수 4장: `wise-mobile-step1.png`, `wise-mobile-step2.png`, `wise-desktop-step1.png`, `wise-desktop-step2.png` (+ `-details`, `-en`, `-ja` 변형)
 - 상세 결과: `tests/last-run.json`
 - 브라우저 없이: `node tests/logic-test.js` (계산 경계·canonical·hreflang·sitemap·404)
-- 테스트 24그룹: 기본 시나리오(2스텝), 가능일 0일, 윤년·월말 경계, 주당 제한·요일, 개별 만료일, 동률·무효 입력, URL 링크 복원, 다국어·통화, 프리셋 5종, `자세히 보기`·법적 고지, PWA·폰트·메타, `build_i18n.py`, 390×844·1280×800 레이아웃(가로 스크롤 0·₩ 글리프·콘솔 오류 0), 2스텝 전환(`확인` → Step 2 → `← 다시 입력` → Step 1 복귀·값 유지·재확인 갱신), 한국어·일본어 날짜 표시 yyyy-mm-dd 통일, 모바일 터치 타깃 확대(440px 포함), 추가 설정 접이식(주당 최대·만료일) 계산·복원, 모바일 뒤로가기(2 / 2 → 1 / 2) 동선, 본전 불가·기한 내 못 씀 문구(KO/EN/JA), 기본 기간 90일, 서비스 워커 캐시 교체(v3·v2 → v4, 자동 새로고침 1회, 오프라인), 대표 주소 메타·robots·sitemap·푸터 허브 링크, 손익분기 실패 이유(횟수권 한도·일정) 분리, `/ko/ /en/ /ja/` 언어 페이지·무료 승자·표시 단위 미만 동률·404
+- 테스트 24그룹: 기본 시나리오(2스텝), 가능일 0일, 윤년·월말 경계, 주당 제한·요일, 개별 만료일, 동률·무효 입력, URL 링크 복원, 다국어·통화, 프리셋 5종, `자세히 보기`·법적 고지, PWA·폰트·메타, `build_i18n.py`, 390×844·1280×800 레이아웃(가로 스크롤 0·₩ 글리프·콘솔 오류 0), 2스텝 전환(`확인` → Step 2 → `← 다시 입력` → Step 1 복귀·값 유지·재확인 갱신), 한국어·일본어 날짜 표시 yyyy-mm-dd 통일, 모바일 터치 타깃 확대(440px 포함), 추가 설정 접이식(주당 최대·만료일) 계산·복원, 모바일 뒤로가기(2 / 2 → 1 / 2) 동선, 본전 불가·기한 내 못 씀 문구(KO/EN/JA), 기본 기간 90일, 서비스 워커 캐시 교체(v3·v2 → v4, 자동 새로고침 1회, 오프라인), 대표 주소 메타·robots·sitemap(11 URL)·서브페이지 7장·GSC 인증 파일·푸터 허브 링크, 손익분기 실패 이유(횟수권 한도·일정) 분리, `/ko/ /en/ /ja/` 언어 페이지·무료 승자·표시 단위 미만 동률·404
 
 ## 다국어 페이지 (`/ko/` `/en/` `/ja/`)
 

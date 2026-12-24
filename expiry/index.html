@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>횟수권 유효기간·제외일 계산 — 기한 내 가능한 횟수</title>
+  <meta name="description" content="시작일·종료일·가능 요일·제외일·주당 최대 회 수를 넣으면 기한 안에 실제 쓸 수 있는 횟수를 계산합니다. 만료 뒤 남은 횟수 주의점 포함.">
+  <link rel="canonical" href="https://pass-calendar.pages.dev/expiry/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="횟수권 A vs B">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="횟수권 유효기간·제외일 계산 — 기한 내 가능한 횟수">
+  <meta property="og:description" content="시작일·종료일·가능 요일·제외일·주당 최대 회 수를 넣으면 기한 안에 실제 쓸 수 있는 횟수를 계산합니다. 만료 뒤 남은 횟수 주의점 포함.">
+  <meta property="og:url" content="https://pass-calendar.pages.dev/expiry/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="횟수권 유효기간·제외일 계산 — 기한 내 가능한 횟수">
+  <meta name="twitter:description" content="시작일·종료일·가능 요일·제외일·주당 최대 회 수를 넣으면 기한 안에 실제 쓸 수 있는 횟수를 계산합니다. 만료 뒤 남은 횟수 주의점 포함.">
+  <meta name="theme-color" content="#163300">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23163300'/%3E%3Crect x='12' y='16' width='40' height='32' rx='8' fill='%239FE870'/%3E%3Cpath d='M22 32h20M32 24v16' stroke='%23163300' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+    @import url('../fonts/fonts.css');
+    :root {
+      --acid: #9FE870; --acid-hover: #93DF62; --ink: #163300; --ink-2: #5E7A4E; --ink-3: #7C9370;
+      --line: #E6ECE0; --mint: #E2F6D5; --soft: #EEF3E8; --app-bg: #F5F8F0; --card: #FFFFFF;
+      --text-body: #42563A; --radius-card: 22px; --shadow-card: 0 10px 28px rgba(22, 51, 0, .07);
+      --font: 'Inter', 'Pretendard', system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR',
+        'Noto Sans CJK KR', 'Malgun Gothic', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; background: var(--app-bg); }
+    body {
+      margin: 0; min-height: 100vh; color: var(--ink); background: var(--app-bg);
+      font-family: var(--font); font-size: 15px; font-weight: 500; line-height: 1.55;
+      word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased;
+      font-feature-settings: "tnum" 1;
+    }
+    h1, h2, h3, p, ul, ol, dl, dd, dt, figure { margin: 0; }
+    h1, h2, h3 { text-decoration: none; border: 0; box-shadow: none; background-image: none; color: var(--ink); font-weight: 700; }
+    a { color: var(--ink); text-underline-offset: 2px; }
+    a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 8px; }
+    .skip-link {
+      position: absolute; left: -9999px; top: 8px; z-index: 200; padding: 8px 12px; border-radius: 10px;
+      background: var(--ink); color: #fff; font-size: 13px; font-weight: 700; text-decoration: none;
+    }
+    .skip-link:focus { left: 12px; }
+    .shell { display: flex; justify-content: center; }
+    .app { width: 100%; max-width: 470px; min-height: 100vh; min-height: 100dvh; background: var(--app-bg); padding: 10px 20px 28px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0 10px; }
+    .brand { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-size: 17px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--acid); box-shadow: 0 0 0 3px var(--ink); flex: none; }
+    .back-link {
+      flex: none; display: inline-flex; align-items: center; min-height: 38px; padding: 0 13px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--line); color: var(--ink); font-size: 13px; font-weight: 700;
+      text-decoration: none; white-space: nowrap;
+    }
+    .crumbs { font-size: 12px; color: var(--ink-3); margin: 0 0 12px; }
+    .crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; list-style: none; margin: 0; padding: 0; }
+    .crumbs a { color: inherit; text-decoration: none; }
+    .crumbs li + li::before { content: "›"; margin-right: 4px; color: #B4C3AA; }
+    .crumbs [aria-current] { color: var(--ink-2); font-weight: 600; }
+    h1 { font-size: 26px; line-height: 1.28; letter-spacing: -0.025em; margin: 0 0 10px; }
+    h2 { font-size: 19px; line-height: 1.35; letter-spacing: -0.015em; margin: 26px 0 9px; }
+    h3 { font-size: 15px; line-height: 1.4; margin: 0 0 4px; }
+    .lede {
+      font-size: 15px; line-height: 1.62; color: var(--ink); background: var(--card); border-radius: var(--radius-card);
+      padding: 15px 16px; margin: 0 0 8px; box-shadow: var(--shadow-card);
+    }
+    p { font-size: 14.5px; line-height: 1.65; color: var(--text-body); margin: 0 0 10px; }
+    .card { background: var(--card); border-radius: var(--radius-card); padding: 15px 16px; margin: 0 0 12px; box-shadow: var(--shadow-card); }
+    .card p:last-child { margin-bottom: 0; }
+    .small { font-size: 12.5px; line-height: 1.6; color: var(--ink-3); }
+    .steps { margin: 0; padding-left: 19px; font-size: 14px; line-height: 1.65; color: var(--text-body); }
+    .steps li { margin: 0 0 6px; }
+    .steps li:last-child { margin-bottom: 0; }
+    .table-wrap {
+      width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; background: var(--card);
+      border-radius: 16px; box-shadow: var(--shadow-card); margin: 0 0 12px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.45; }
+    .table-wrap.wide table { min-width: var(--tw, 560px); }
+    th, td { padding: 9px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+    th { background: var(--soft); color: var(--ink); font-weight: 700; white-space: normal; }
+    tr:last-child td { border-bottom: 0; }
+    th.num, td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    td.num { font-weight: 700; color: var(--ink); }
+    .win { color: var(--ink); font-weight: 700; background: var(--mint); }
+    .muted { color: var(--ink-3); font-weight: 500; }
+    .cta {
+      display: flex; align-items: center; justify-content: center; min-height: 52px; margin: 18px 0 4px;
+      padding: 0 18px; border-radius: 16px; background: var(--acid); color: var(--ink); text-decoration: none;
+      font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+    }
+    .cta:hover { background: var(--acid-hover); }
+    .faq { margin-top: 4px; }
+    .qa { background: var(--card); border-radius: 16px; padding: 13px 14px; margin: 0 0 9px; box-shadow: 0 4px 14px rgba(22, 51, 0, .05); }
+    .qa p { font-size: 13.5px; line-height: 1.62; margin: 0; }
+    .related { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+    .related a {
+      display: inline-flex; align-items: center; min-height: 40px; padding: 0 13px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--line); color: var(--ink); font-size: 13px; font-weight: 600; text-decoration: none;
+    }
+    .disclaimer { font-size: 12px; line-height: 1.65; color: var(--ink-3); margin: 22px 0 0; padding: 0 2px; }
+    .disclaimer p { font-size: 12px; line-height: 1.65; margin: 0 0 5px; color: inherit; }
+    .foot { margin-top: 18px; padding: 14px 0 0; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-3); display: flex; flex-direction: column; gap: 4px; }
+    .foot a { color: var(--ink); font-weight: 700; }
+    .foot-links { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+    @media (min-width: 720px) {
+      .shell { padding: 24px 0; align-items: flex-start; }
+      .app {
+        max-width: 760px; min-height: 0; border-radius: 28px; box-shadow: 0 18px 44px rgba(22, 51, 0, .12);
+        padding: 22px 34px 30px;
+      }
+      h1 { font-size: 32px; }
+      h2 { font-size: 22px; margin-top: 32px; }
+      .lede { font-size: 16px; padding: 18px 20px; }
+      p { font-size: 15px; }
+      .card { padding: 18px 20px; }
+      table { font-size: 13.5px; }
+    }
+    @media (min-width: 1000px) {
+      .app { max-width: 880px; }
+    }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "계산기 1·2·3·4",
+      "item": "https://tools-123.pages.dev/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "횟수권 A vs B",
+      "item": "https://pass-calendar.pages.dev/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "유효기간·제외일",
+      "item": "https://pass-calendar.pages.dev/expiry/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "유효기간 안에 몇 번 갈 수 있나요?",
+  "description": "시작일·종료일·가능 요일·제외일·주당 최대 회 수를 넣으면 기한 안에 실제 쓸 수 있는 횟수를 계산합니다. 만료 뒤 남은 횟수 주의점 포함.",
+  "inLanguage": "ko",
+  "datePublished": "2026-12-25",
+  "dateModified": "2026-12-25",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://pass-calendar.pages.dev/expiry/"
+  },
+  "author": {
+    "@type": "Organization",
+    "name": "계산기 1·2·3·4",
+    "url": "https://tools-123.pages.dev/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "계산기 1·2·3·4",
+    "url": "https://tools-123.pages.dev/"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "가능일과 제외일은 뭐가 다른가요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "가능일은 가능 요일과 기간 조건으로 계산한 날이고, 제외일은 그중 달력에서 눌러 뺀 날입니다. 제외일은 가능 요일에 해당하는 날만 셉니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "만료일이 지나면 남은 횟수는 어떻게 되나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "이 계산기는 만료일까지 가능한 날만 세어 실제 사용 횟수와 기한 내 못 쓴 횟수를 보여 줍니다. 남은 횟수의 환불·연장·양도 가능 여부는 업체 계약서와 약관을 따릅니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "주당 최대 회 수는 왜 넣나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "하루 1회 수업 제한이나 주 2회·주 3회처럼 업체가 횟수를 제한하는 경우를 반영합니다. 월요일부터 일요일까지의 주마다 그 횟수까지만 세고, 그 주의 앞쪽 날짜부터 남깁니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "하루 1회 수업 제한은 어떻게 넣나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "계산기는 날짜 하나를 한 번으로만 세므로 하루에 두 번 세지 않습니다. 하루 1회 제한은 따로 설정할 필요가 없고, 주 1회만 가능하면 주당 최대에 1을 넣으면 됩니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "만료일은 A와 B에 따로 지정할 수 있나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "네. 추가 설정에서 A 만료일과 B 만료일을 각각 넣을 수 있습니다. 만료일이 있는 쪽만 그 날짜까지 계산하고, 비워 둔 쪽은 기간 종료일까지 계산합니다."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문 바로가기</a>
+  <div class="shell">
+    <div class="app">
+      <header class="topbar">
+        <a class="brand" href="/"><span class="brand-dot" aria-hidden="true"></span>횟수권 비교</a>
+        <a class="back-link" href="/">← 계산기로</a>
+      </header>
+      <nav class="crumbs" aria-label="현재 위치"><ol><li><a href="https://tools-123.pages.dev/">계산기 1·2·3·4</a></li><li><a href="/">횟수권 A vs B</a></li><li aria-current="page">유효기간·제외일</li></ol></nav>
+      <main id="main">
+        <h1>유효기간 안에 몇 번 갈 수 있나요?</h1>
+        <p class="lede">2026-12-25 ~ 2027-01-24, 월·수·금만 가능하면 31일 동안 13일이 가능합니다. 주당 최대 2회를 넣으면 9일로 줄어 10회권 실제 회당가가 ₩30,000에서 ₩33,333로 올라갑니다. 주당 최대 1회면 5일뿐이라 ₩60,000가 됩니다.</p>
+<div class="card"><ol class="steps"><li>기간: 시작일부터 종료일까지 두 날짜를 모두 포함합니다(2026-12-25 ~ 2027-01-24 = 31일).</li><li>가능 요일: 월~일 중 고른 요일의 날만 셉니다.</li><li>제외일: 달력에서 누른 날짜는 가능 요일이어도 빼고 셉니다.</li><li>주당 최대: 월요일~일요일 주마다 최대 횟수까지만 세고, 그 주의 앞쪽 날짜부터 남깁니다.</li><li>만료일: A·B 각각 만료일을 넣으면 종료일 대신 그 날짜까지만 셉니다.</li></ol></div>
+<h2>예시: 2026-12-25 ~ 2027-01-24, 월·수·금만 가능 (31일)</h2>
+<div class="table-wrap wide" style="--tw:780px"><table><thead><tr><th>주당 최대</th><th>가능일</th><th>10회권 실제 사용</th><th>10회권 실제 회당가</th><th>6회권 실제 회당가</th><th>링크</th></tr></thead><tbody><tr><td>주당 최대 없음</td><td>13일</td><td>10회 · 0회 못 씀</td><td class="win"><span class="win">₩30,000</span></td><td><span class="">₩40,000</span></td><td><a href="/?lang=ko&amp;cur=KRW&amp;s=2026-12-25&amp;e=2027-01-24&amp;wd=135&amp;cap=&amp;x=&amp;an=10%ED%9A%8C%EA%B6%8C&amp;ap=300000&amp;ac=10&amp;ae=&amp;bn=6%ED%9A%8C%EA%B6%8C&amp;bp=240000&amp;bc=6&amp;be=">조건 열기</a></td></tr><tr><td>주당 최대 2회</td><td>9일</td><td>9회 · 1회 못 씀</td><td class="win"><span class="win">₩33,333</span></td><td><span class="">₩40,000</span></td><td><a href="/?lang=ko&amp;cur=KRW&amp;s=2026-12-25&amp;e=2027-01-24&amp;wd=135&amp;cap=2&amp;x=&amp;an=10%ED%9A%8C%EA%B6%8C&amp;ap=300000&amp;ac=10&amp;ae=&amp;bn=6%ED%9A%8C%EA%B6%8C&amp;bp=240000&amp;bc=6&amp;be=">조건 열기</a></td></tr><tr><td>주당 최대 1회</td><td>5일</td><td>5회 · 5회 못 씀</td><td><span class="">₩60,000</span></td><td class="win"><span class="win">₩48,000</span></td><td><a href="/?lang=ko&amp;cur=KRW&amp;s=2026-12-25&amp;e=2027-01-24&amp;wd=135&amp;cap=1&amp;x=&amp;an=10%ED%9A%8C%EA%B6%8C&amp;ap=300000&amp;ac=10&amp;ae=&amp;bn=6%ED%9A%8C%EA%B6%8C&amp;bp=240000&amp;bc=6&amp;be=">조건 열기</a></td></tr></tbody></table></div>
+<div class="card"><p>월·수·금만 가능하면 31일 동안 13일이 가능합니다. 주당 최대 2회를 넣으면 월~일 주마다 2일까지만 세어 가능일이 9일로 줄고, 10회권은 1회를 못 써서 실제 회당가가 ₩33,333로 올라갑니다. 주당 최대 1회면 가능일이 5일뿐이라 실제 회당가가 ₩60,000가 됩니다.</p><p class="small">주 경계는 월요일부터 일요일까지입니다. 주당 최대 2회에서 남는 날짜는 2026-12-25, 12-28, 12-30, 2027-01-04, 01-06, 01-11, 01-13, 01-18, 01-20입니다.</p></div>
+<h2>만료일을 넣으면</h2>
+<div class="card"><p>기간을 2026-12-25 ~ 2027-03-24로 두고 토요일만 가능하게 한 뒤 10회권 만료일을 2027-01-31로 넣으면, 가능한 날은 6일(2026-12-26 ~ 2027-01-30)로 줄어 실제 회당가가 ₩50,000이 됩니다. 만료일이 기간 종료일보다 늦으면 기간 종료일까지만 셉니다.</p><p class="small"><a href="/?lang=ko&amp;cur=KRW&amp;s=2026-12-25&amp;e=2027-03-24&amp;wd=6&amp;cap=&amp;x=&amp;an=10%ED%9A%8C%EA%B6%8C&amp;ap=300000&amp;ac=10&amp;ae=2027-01-31&amp;bn=6%ED%9A%8C%EA%B6%8C&amp;bp=240000&amp;bc=6&amp;be=">이 조건을 계산기에서 열기 →</a></p></div>
+<h2>만료 뒤 남은 횟수</h2>
+<div class="card"><p>계산기는 만료일까지 가능한 날을 세어 '기한 내 못 씀' 횟수를 보여 줄 뿐입니다. 만료 뒤 남은 횟수의 환불·연장·양도는 각 업체 약관과 계약서를 따릅니다. 환불 기준은 환불 페이지에서 정리했습니다. <a href="/refund/">환불 기준 보기 →</a></p></div>
+      <a class="cta" href="/">내 기간·요일·제외일로 가능한 횟수 계산하기 →</a>
+      <section class="faq" aria-labelledby="faqTitle">
+  <h2 id="faqTitle">자주 묻는 질문</h2>
+  <div class="qa"><h3>가능일과 제외일은 뭐가 다른가요?</h3><p>가능일은 가능 요일과 기간 조건으로 계산한 날이고, 제외일은 그중 달력에서 눌러 뺀 날입니다. 제외일은 가능 요일에 해당하는 날만 셉니다.</p></div>
+  <div class="qa"><h3>만료일이 지나면 남은 횟수는 어떻게 되나요?</h3><p>이 계산기는 만료일까지 가능한 날만 세어 실제 사용 횟수와 기한 내 못 쓴 횟수를 보여 줍니다. 남은 횟수의 환불·연장·양도 가능 여부는 업체 계약서와 약관을 따릅니다.</p></div>
+  <div class="qa"><h3>주당 최대 회 수는 왜 넣나요?</h3><p>하루 1회 수업 제한이나 주 2회·주 3회처럼 업체가 횟수를 제한하는 경우를 반영합니다. 월요일부터 일요일까지의 주마다 그 횟수까지만 세고, 그 주의 앞쪽 날짜부터 남깁니다.</p></div>
+  <div class="qa"><h3>하루 1회 수업 제한은 어떻게 넣나요?</h3><p>계산기는 날짜 하나를 한 번으로만 세므로 하루에 두 번 세지 않습니다. 하루 1회 제한은 따로 설정할 필요가 없고, 주 1회만 가능하면 주당 최대에 1을 넣으면 됩니다.</p></div>
+  <div class="qa"><h3>만료일은 A와 B에 따로 지정할 수 있나요?</h3><p>네. 추가 설정에서 A 만료일과 B 만료일을 각각 넣을 수 있습니다. 만료일이 있는 쪽만 그 날짜까지 계산하고, 비워 둔 쪽은 기간 종료일까지 계산합니다.</p></div>
+</section>
+      <nav class="related" aria-label="관련 페이지"><a href="/break-even/">손익분기 계산법</a><a href="/refund/">환불 기준</a><a href="/pt/">PT 10회권</a><a href="/pilates/">필라테스 횟수권</a><a href="/faq/">FAQ</a></nav>
+      <div class="disclaimer">
+        <p>단순 참고용 계산입니다. 환불·보강·홀딩 권리는 각 업체 계약서를 기준으로 합니다.</p>
+        <p>비공식 독립 도구 · 입력값은 서버로 전송되지 않습니다. 조건 링크(URL)에는 공유를 위해 입력한 조건값이 포함됩니다.</p>
+        <p>기준일 2026-12-25</p>
+      </div>
+
+      <footer class="foot">
+        <span class="foot-links"><a href="/">← 횟수권 A vs B</a><a href="https://tools-123.pages.dev/" target="_blank" rel="noopener noreferrer">다른 계산기 보기 — 계산기 1·2·3·4</a></span>
+        <span>비공식 독립 도구 · 입력 조건으로 계산합니다.</span>
+      </footer>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

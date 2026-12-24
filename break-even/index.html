@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>횟수권 손익분기 계산법 — 몇 회 써야 본전인가(공식·예시)</title>
+  <meta name="description" content="횟수권 가격 ÷ 실제 사용 회수가 회당 단가입니다. 손익분기 공식과 예시(10회권 30만 원, 7회 사용)를 숫자로 풀어 보여 줍니다.">
+  <link rel="canonical" href="https://pass-calendar.pages.dev/break-even/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="횟수권 A vs B">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="횟수권 손익분기 계산법 — 몇 회 써야 본전인가(공식·예시)">
+  <meta property="og:description" content="횟수권 가격 ÷ 실제 사용 회수가 회당 단가입니다. 손익분기 공식과 예시(10회권 30만 원, 7회 사용)를 숫자로 풀어 보여 줍니다.">
+  <meta property="og:url" content="https://pass-calendar.pages.dev/break-even/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="횟수권 손익분기 계산법 — 몇 회 써야 본전인가(공식·예시)">
+  <meta name="twitter:description" content="횟수권 가격 ÷ 실제 사용 회수가 회당 단가입니다. 손익분기 공식과 예시(10회권 30만 원, 7회 사용)를 숫자로 풀어 보여 줍니다.">
+  <meta name="theme-color" content="#163300">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23163300'/%3E%3Crect x='12' y='16' width='40' height='32' rx='8' fill='%239FE870'/%3E%3Cpath d='M22 32h20M32 24v16' stroke='%23163300' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+    @import url('../fonts/fonts.css');
+    :root {
+      --acid: #9FE870; --acid-hover: #93DF62; --ink: #163300; --ink-2: #5E7A4E; --ink-3: #7C9370;
+      --line: #E6ECE0; --mint: #E2F6D5; --soft: #EEF3E8; --app-bg: #F5F8F0; --card: #FFFFFF;
+      --text-body: #42563A; --radius-card: 22px; --shadow-card: 0 10px 28px rgba(22, 51, 0, .07);
+      --font: 'Inter', 'Pretendard', system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR',
+        'Noto Sans CJK KR', 'Malgun Gothic', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; background: var(--app-bg); }
+    body {
+      margin: 0; min-height: 100vh; color: var(--ink); background: var(--app-bg);
+      font-family: var(--font); font-size: 15px; font-weight: 500; line-height: 1.55;
+      word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased;
+      font-feature-settings: "tnum" 1;
+    }
+    h1, h2, h3, p, ul, ol, dl, dd, dt, figure { margin: 0; }
+    h1, h2, h3 { text-decoration: none; border: 0; box-shadow: none; background-image: none; color: var(--ink); font-weight: 700; }
+    a { color: var(--ink); text-underline-offset: 2px; }
+    a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 8px; }
+    .skip-link {
+      position: absolute; left: -9999px; top: 8px; z-index: 200; padding: 8px 12px; border-radius: 10px;
+      background: var(--ink); color: #fff; font-size: 13px; font-weight: 700; text-decoration: none;
+    }
+    .skip-link:focus { left: 12px; }
+    .shell { display: flex; justify-content: center; }
+    .app { width: 100%; max-width: 470px; min-height: 100vh; min-height: 100dvh; background: var(--app-bg); padding: 10px 20px 28px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0 10px; }
+    .brand { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-size: 17px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--acid); box-shadow: 0 0 0 3px var(--ink); flex: none; }
+    .back-link {
+      flex: none; display: inline-flex; align-items: center; min-height: 38px; padding: 0 13px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--line); color: var(--ink); font-size: 13px; font-weight: 700;
+      text-decoration: none; white-space: nowrap;
+    }
+    .crumbs { font-size: 12px; color: var(--ink-3); margin: 0 0 12px; }
+    .crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; list-style: none; margin: 0; padding: 0; }
+    .crumbs a { color: inherit; text-decoration: none; }
+    .crumbs li + li::before { content: "›"; margin-right: 4px; color: #B4C3AA; }
+    .crumbs [aria-current] { color: var(--ink-2); font-weight: 600; }
+    h1 { font-size: 26px; line-height: 1.28; letter-spacing: -0.025em; margin: 0 0 10px; }
+    h2 { font-size: 19px; line-height: 1.35; letter-spacing: -0.015em; margin: 26px 0 9px; }
+    h3 { font-size: 15px; line-height: 1.4; margin: 0 0 4px; }
+    .lede {
+      font-size: 15px; line-height: 1.62; color: var(--ink); background: var(--card); border-radius: var(--radius-card);
+      padding: 15px 16px; margin: 0 0 8px; box-shadow: var(--shadow-card);
+    }
+    p { font-size: 14.5px; line-height: 1.65; color: var(--text-body); margin: 0 0 10px; }
+    .card { background: var(--card); border-radius: var(--radius-card); padding: 15px 16px; margin: 0 0 12px; box-shadow: var(--shadow-card); }
+    .card p:last-child { margin-bottom: 0; }
+    .small { font-size: 12.5px; line-height: 1.6; color: var(--ink-3); }
+    .steps { margin: 0; padding-left: 19px; font-size: 14px; line-height: 1.65; color: var(--text-body); }
+    .steps li { margin: 0 0 6px; }
+    .steps li:last-child { margin-bottom: 0; }
+    .table-wrap {
+      width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; background: var(--card);
+      border-radius: 16px; box-shadow: var(--shadow-card); margin: 0 0 12px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.45; }
+    .table-wrap.wide table { min-width: var(--tw, 560px); }
+    th, td { padding: 9px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+    th { background: var(--soft); color: var(--ink); font-weight: 700; white-space: normal; }
+    tr:last-child td { border-bottom: 0; }
+    th.num, td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    td.num { font-weight: 700; color: var(--ink); }
+    .win { color: var(--ink); font-weight: 700; background: var(--mint); }
+    .muted { color: var(--ink-3); font-weight: 500; }
+    .cta {
+      display: flex; align-items: center; justify-content: center; min-height: 52px; margin: 18px 0 4px;
+      padding: 0 18px; border-radius: 16px; background: var(--acid); color: var(--ink); text-decoration: none;
+      font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+    }
+    .cta:hover { background: var(--acid-hover); }
+    .faq { margin-top: 4px; }
+    .qa { background: var(--card); border-radius: 16px; padding: 13px 14px; margin: 0 0 9px; box-shadow: 0 4px 14px rgba(22, 51, 0, .05); }
+    .qa p { font-size: 13.5px; line-height: 1.62; margin: 0; }
+    .related { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+    .related a {
+      display: inline-flex; align-items: center; min-height: 40px; padding: 0 13px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--line); color: var(--ink); font-size: 13px; font-weight: 600; text-decoration: none;
+    }
+    .disclaimer { font-size: 12px; line-height: 1.65; color: var(--ink-3); margin: 22px 0 0; padding: 0 2px; }
+    .disclaimer p { font-size: 12px; line-height: 1.65; margin: 0 0 5px; color: inherit; }
+    .foot { margin-top: 18px; padding: 14px 0 0; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-3); display: flex; flex-direction: column; gap: 4px; }
+    .foot a { color: var(--ink); font-weight: 700; }
+    .foot-links { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+    @media (min-width: 720px) {
+      .shell { padding: 24px 0; align-items: flex-start; }
+      .app {
+        max-width: 760px; min-height: 0; border-radius: 28px; box-shadow: 0 18px 44px rgba(22, 51, 0, .12);
+        padding: 22px 34px 30px;
+      }
+      h1 { font-size: 32px; }
+      h2 { font-size: 22px; margin-top: 32px; }
+      .lede { font-size: 16px; padding: 18px 20px; }
+      p { font-size: 15px; }
+      .card { padding: 18px 20px; }
+      table { font-size: 13.5px; }
+    }
+    @media (min-width: 1000px) {
+      .app { max-width: 880px; }
+    }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "계산기 1·2·3·4",
+      "item": "https://tools-123.pages.dev/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "횟수권 A vs B",
+      "item": "https://pass-calendar.pages.dev/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "손익분기 계산법",
+      "item": "https://pass-calendar.pages.dev/break-even/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "횟수권, 몇 번 써야 본전일까?",
+  "description": "횟수권 가격 ÷ 실제 사용 회수가 회당 단가입니다. 손익분기 공식과 예시(10회권 30만 원, 7회 사용)를 숫자로 풀어 보여 줍니다.",
+  "inLanguage": "ko",
+  "datePublished": "2026-12-25",
+  "dateModified": "2026-12-25",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://pass-calendar.pages.dev/break-even/"
+  },
+  "author": {
+    "@type": "Organization",
+    "name": "계산기 1·2·3·4",
+    "url": "https://tools-123.pages.dev/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "계산기 1·2·3·4",
+    "url": "https://tools-123.pages.dev/"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "횟수권 손익분기(본전)는 어떻게 계산하나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "실제 회당가 = 권 가격 ÷ 기한 안에 실제로 쓸 수 있는 횟수입니다. 비교 대상 가격을 이긴 권의 실제 회당가로 나눈 값을 올림하면 본전까지 필요한 횟수가 나옵니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "10회권 30만 원은 몇 번 써야 본전인가요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "6회권 240,000원(회당 40,000원)과 비교하면 300,000 ÷ 40,000 = 7.5이므로 8회 이상 쓰면 10회권이 더 쌉니다. 7회면 실제 회당가 42,857원이라 6회권이 유리합니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "계산기의 '횟수권 한도상 불가', '일정상 불가'는 무슨 뜻인가요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "이긴 권의 실제 회당가로 상대 권 가격에 닿는 횟수가 상대 권의 포함 횟수보다 많으면 '횟수권 한도상 불가', 포함 횟수는 되지만 기한 안에 가능한 날 수보다 많으면 '일정상 불가'입니다. 뒤의 숫자는 그만큼 부족한 횟수입니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "손익분기 안내가 아예 안 나오는 경우는 있나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "본전까지 필요한 횟수가 상대 권의 포함 횟수와 가능한 날 수 안에 들어오면 안내를 숨깁니다. 두 권의 실제 회당가가 같으면 동률로 표시하고 손익분기 안내를 숨깁니다."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문 바로가기</a>
+  <div class="shell">
+    <div class="app">
+      <header class="topbar">
+        <a class="brand" href="/"><span class="brand-dot" aria-hidden="true"></span>횟수권 비교</a>
+        <a class="back-link" href="/">← 계산기로</a>
+      </header>
+      <nav class="crumbs" aria-label="현재 위치"><ol><li><a href="https://tools-123.pages.dev/">계산기 1·2·3·4</a></li><li><a href="/">횟수권 A vs B</a></li><li aria-current="page">손익분기 계산법</li></ol></nav>
+      <main id="main">
+        <h1>횟수권, 몇 번 써야 본전일까?</h1>
+        <p class="lede">10회권 300,000원과 6회권 240,000원(회당 40,000원)을 비교하면 300,000 ÷ 40,000 = 7.5이므로 10회권을 8번 이상 써야 싸집니다. 7번만 쓰면 실제 회당가가 42,857원으로 올라 6회권이 유리합니다. 계산기의 손익분기 안내는 이긴 권의 실제 회당가로 상대 권 가격에 닿는 횟수를 계산합니다.</p>
+<div class="card"><p>횟수권의 본전은 두 가지로 나눠 봅니다. ① 내가 산 권을 몇 번 써야 대안(한 번에 사는 비용)보다 싸지느냐, ② 두 권 중 이긴 권의 실제 회당가로 상대 권 가격에 닿으려면 몇 번이 필요하냐.</p><ol class="steps"><li>실제 회당가 = 권 가격 ÷ 기한 안에 실제로 쓸 수 있는 횟수</li><li>본전 횟수 = 비교 대상 가격 ÷ 이긴 권의 실제 회당가 (올림)</li><li>그 횟수를 상대 권의 포함 횟수가 못 채우면 '횟수권 한도상 불가', 일정이 못 채우면 '일정상 불가'</li></ol></div>
+<h2>예시 1: 10회권 30만 원, 6회권 24만 원(회당 40,000원)</h2>
+<div class="card"><p>10회권 300,000원 ÷ 6회권의 회당가 40,000원 = 7.5 → 10회권을 8번 이상 쓰면 6회권(회당 40,000원)보다 싸집니다.</p><div class="table-wrap wide" style="--tw:460px"><table><thead><tr><th>사용 횟수</th><th class="num">10회권 실제 회당가</th><th class="num">6회권 회당가</th><th>더 싼 쪽</th></tr></thead><tbody><tr><td>7회</td><td class="num">₩42,857</td><td class="num">₩40,000</td><td>6회권</td></tr><tr><td>8회</td><td class="num">₩37,500</td><td class="num">₩40,000</td><td class="win">10회권</td></tr><tr><td>10회</td><td class="num">₩30,000</td><td class="num">₩40,000</td><td class="win">10회권</td></tr></tbody></table></div><p class="small">반올림 전 값으로 비교합니다. 7회 42,857원 > 40,000원, 8회 37,500원 < 40,000원입니다.</p></div>
+<h2>예시 2: 계산기의 손익분기 안내</h2>
+<div class="table-wrap wide" style="--tw:600px"><table><thead><tr><th>조건</th><th>이긴 권</th><th>본전까지 필요한 횟수</th><th>계산기 표시</th></tr></thead><tbody><tr><td>90일 모든 요일 · 10회권 / 6회권</td><td>A (₩30,000)</td><td>8회</td><td>횟수권 한도상 불가 · 2회 더</td></tr><tr><td>토요일만 7회 가능 · 10회권 / 6회권</td><td>B (₩40,000)</td><td>8회</td><td>일정상 불가 · 1회 더</td></tr></tbody></table></div>
+<div class="card"><p class="small">90일 조건에서 10회권이 회당 30,000원으로 이깁니다. 6회권 가격 240,000원 ÷ 30,000원 = 8회가 필요한데 6회권은 6회까지밖에 못 쓰므로 '횟수권 한도상 불가 · 2회 더'가 표시됩니다. 토요일 7회 조건에서는 6회권이 40,000원으로 이기고, 300,000원 ÷ 40,000원 = 7.5 → 8회가 필요한데 10회권은 7회만 가능하므로 '일정상 불가 · 1회 더'가 표시됩니다.</p></div>
+<h2>종목 예시 기본 조건의 손익분기</h2>
+<div class="table-wrap wide" style="--tw:760px"><table><thead><tr><th>종목</th><th>A / B (기본 프리셋)</th><th>이긴 권 (실제 회당가)</th><th>본전 필요 횟수</th><th>계산기 표시</th></tr></thead><tbody><tr><td>PT</td><td>10회권 ₩300,000 / 6회권 ₩240,000</td><td>A (₩30,000)</td><td>8회</td><td>횟수권 한도상 불가 · 2회 더</td></tr><tr><td>필라테스</td><td>필라테스 20회 ₩440,000 / 필라테스 10회 ₩250,000</td><td>A (₩22,000)</td><td>12회</td><td>횟수권 한도상 불가 · 2회 더</td></tr><tr><td>수영</td><td>수영 10회 ₩150,000 / 수영 5회 ₩85,000</td><td>A (₩15,000)</td><td>6회</td><td>횟수권 한도상 불가 · 1회 더</td></tr><tr><td>과외</td><td>과외 10회 ₩400,000 / 과외 4회 ₩200,000</td><td>A (₩40,000)</td><td>5회</td><td>횟수권 한도상 불가 · 1회 더</td></tr><tr><td>공방</td><td>공방 4회 ₩160,000 / 공방 2회 ₩90,000</td><td>A (₩40,000)</td><td>3회</td><td>횟수권 한도상 불가 · 1회 더</td></tr></tbody></table></div>
+<div class="card"><p class="small">모두 기간 90일·모든 요일·주당 최대 없음 조건입니다. 조건을 바꾸면 표시가 달라지니 계산기에서 확인하세요.</p></div>
+      <a class="cta" href="/">내 횟수권 조건으로 손익분기 계산하기 →</a>
+      <section class="faq" aria-labelledby="faqTitle">
+  <h2 id="faqTitle">자주 묻는 질문</h2>
+  <div class="qa"><h3>횟수권 손익분기(본전)는 어떻게 계산하나요?</h3><p>실제 회당가 = 권 가격 ÷ 기한 안에 실제로 쓸 수 있는 횟수입니다. 비교 대상 가격을 이긴 권의 실제 회당가로 나눈 값을 올림하면 본전까지 필요한 횟수가 나옵니다.</p></div>
+  <div class="qa"><h3>10회권 30만 원은 몇 번 써야 본전인가요?</h3><p>6회권 240,000원(회당 40,000원)과 비교하면 300,000 ÷ 40,000 = 7.5이므로 8회 이상 쓰면 10회권이 더 쌉니다. 7회면 실제 회당가 42,857원이라 6회권이 유리합니다.</p></div>
+  <div class="qa"><h3>계산기의 &#x27;횟수권 한도상 불가&#x27;, &#x27;일정상 불가&#x27;는 무슨 뜻인가요?</h3><p>이긴 권의 실제 회당가로 상대 권 가격에 닿는 횟수가 상대 권의 포함 횟수보다 많으면 &#x27;횟수권 한도상 불가&#x27;, 포함 횟수는 되지만 기한 안에 가능한 날 수보다 많으면 &#x27;일정상 불가&#x27;입니다. 뒤의 숫자는 그만큼 부족한 횟수입니다.</p></div>
+  <div class="qa"><h3>손익분기 안내가 아예 안 나오는 경우는 있나요?</h3><p>본전까지 필요한 횟수가 상대 권의 포함 횟수와 가능한 날 수 안에 들어오면 안내를 숨깁니다. 두 권의 실제 회당가가 같으면 동률로 표시하고 손익분기 안내를 숨깁니다.</p></div>
+</section>
+      <nav class="related" aria-label="관련 페이지"><a href="/pt/">PT 10회권</a><a href="/pilates/">필라테스 횟수권</a><a href="/expiry/">유효기간·제외일</a><a href="/refund/">환불 기준</a><a href="/faq/">FAQ</a></nav>
+      <div class="disclaimer">
+        <p>단순 참고용 계산입니다. 환불·보강·홀딩 권리는 각 업체 계약서를 기준으로 합니다.</p>
+        <p>비공식 독립 도구 · 입력값은 서버로 전송되지 않습니다. 조건 링크(URL)에는 공유를 위해 입력한 조건값이 포함됩니다.</p>
+        <p>기준일 2026-12-25</p>
+      </div>
+
+      <footer class="foot">
+        <span class="foot-links"><a href="/">← 횟수권 A vs B</a><a href="https://tools-123.pages.dev/" target="_blank" rel="noopener noreferrer">다른 계산기 보기 — 계산기 1·2·3·4</a></span>
+        <span>비공식 독립 도구 · 입력 조건으로 계산합니다.</span>
+      </footer>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

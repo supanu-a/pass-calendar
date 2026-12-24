@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>횟수권 중도 해지 환불 계산과 위약금 10% 기준 정리</title>
+  <meta name="description" content="체육시설법 시행령 별표 3의2(이용료의 10분의 1 위약금)와 계속거래 고시를 구분해 정리합니다. 이 계산기는 환불액 계산기가 아님을 명시합니다.">
+  <link rel="canonical" href="https://pass-calendar.pages.dev/refund/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="횟수권 A vs B">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="횟수권 중도 해지 환불 계산과 위약금 10% 기준 정리">
+  <meta property="og:description" content="체육시설법 시행령 별표 3의2(이용료의 10분의 1 위약금)와 계속거래 고시를 구분해 정리합니다. 이 계산기는 환불액 계산기가 아님을 명시합니다.">
+  <meta property="og:url" content="https://pass-calendar.pages.dev/refund/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="횟수권 중도 해지 환불 계산과 위약금 10% 기준 정리">
+  <meta name="twitter:description" content="체육시설법 시행령 별표 3의2(이용료의 10분의 1 위약금)와 계속거래 고시를 구분해 정리합니다. 이 계산기는 환불액 계산기가 아님을 명시합니다.">
+  <meta name="theme-color" content="#163300">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23163300'/%3E%3Crect x='12' y='16' width='40' height='32' rx='8' fill='%239FE870'/%3E%3Cpath d='M22 32h20M32 24v16' stroke='%23163300' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+    @import url('../fonts/fonts.css');
+    :root {
+      --acid: #9FE870; --acid-hover: #93DF62; --ink: #163300; --ink-2: #5E7A4E; --ink-3: #7C9370;
+      --line: #E6ECE0; --mint: #E2F6D5; --soft: #EEF3E8; --app-bg: #F5F8F0; --card: #FFFFFF;
+      --text-body: #42563A; --radius-card: 22px; --shadow-card: 0 10px 28px rgba(22, 51, 0, .07);
+      --font: 'Inter', 'Pretendard', system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR',
+        'Noto Sans CJK KR', 'Malgun Gothic', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; background: var(--app-bg); }
+    body {
+      margin: 0; min-height: 100vh; color: var(--ink); background: var(--app-bg);
+      font-family: var(--font); font-size: 15px; font-weight: 500; line-height: 1.55;
+      word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased;
+      font-feature-settings: "tnum" 1;
+    }
+    h1, h2, h3, p, ul, ol, dl, dd, dt, figure { margin: 0; }
+    h1, h2, h3 { text-decoration: none; border: 0; box-shadow: none; background-image: none; color: var(--ink); font-weight: 700; }
+    a { color: var(--ink); text-underline-offset: 2px; }
+    a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 8px; }
+    .skip-link {
+      position: absolute; left: -9999px; top: 8px; z-index: 200; padding: 8px 12px; border-radius: 10px;
+      background: var(--ink); color: #fff; font-size: 13px; font-weight: 700; text-decoration: none;
+    }
+    .skip-link:focus { left: 12px; }
+    .shell { display: flex; justify-content: center; }
+    .app { width: 100%; max-width: 470px; min-height: 100vh; min-height: 100dvh; background: var(--app-bg); padding: 10px 20px 28px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0 10px; }
+    .brand { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-size: 17px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--acid); box-shadow: 0 0 0 3px var(--ink); flex: none; }
+    .back-link {
+      flex: none; display: inline-flex; align-items: center; min-height: 38px; padding: 0 13px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--line); color: var(--ink); font-size: 13px; font-weight: 700;
+      text-decoration: none; white-space: nowrap;
+    }
+    .crumbs { font-size: 12px; color: var(--ink-3); margin: 0 0 12px; }
+    .crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; list-style: none; margin: 0; padding: 0; }
+    .crumbs a { color: inherit; text-decoration: none; }
+    .crumbs li + li::before { content: "›"; margin-right: 4px; color: #B4C3AA; }
+    .crumbs [aria-current] { color: var(--ink-2); font-weight: 600; }
+    h1 { font-size: 26px; line-height: 1.28; letter-spacing: -0.025em; margin: 0 0 10px; }
+    h2 { font-size: 19px; line-height: 1.35; letter-spacing: -0.015em; margin: 26px 0 9px; }
+    h3 { font-size: 15px; line-height: 1.4; margin: 0 0 4px; }
+    .lede {
+      font-size: 15px; line-height: 1.62; color: var(--ink); background: var(--card); border-radius: var(--radius-card);
+      padding: 15px 16px; margin: 0 0 8px; box-shadow: var(--shadow-card);
+    }
+    p { font-size: 14.5px; line-height: 1.65; color: var(--text-body); margin: 0 0 10px; }
+    .card { background: var(--card); border-radius: var(--radius-card); padding: 15px 16px; margin: 0 0 12px; box-shadow: var(--shadow-card); }
+    .card p:last-child { margin-bottom: 0; }
+    .small { font-size: 12.5px; line-height: 1.6; color: var(--ink-3); }
+    .steps { margin: 0; padding-left: 19px; font-size: 14px; line-height: 1.65; color: var(--text-body); }
+    .steps li { margin: 0 0 6px; }
+    .steps li:last-child { margin-bottom: 0; }
+    .table-wrap {
+      width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; background: var(--card);
+      border-radius: 16px; box-shadow: var(--shadow-card); margin: 0 0 12px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.45; }
+    .table-wrap.wide table { min-width: var(--tw, 560px); }
+    th, td { padding: 9px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+    th { background: var(--soft); color: var(--ink); font-weight: 700; white-space: normal; }
+    tr:last-child td { border-bottom: 0; }
+    th.num, td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    td.num { font-weight: 700; color: var(--ink); }
+    .win { color: var(--ink); font-weight: 700; background: var(--mint); }
+    .muted { color: var(--ink-3); font-weight: 500; }
+    .cta {
+      display: flex; align-items: center; justify-content: center; min-height: 52px; margin: 18px 0 4px;
+      padding: 0 18px; border-radius: 16px; background: var(--acid); color: var(--ink); text-decoration: none;
+      font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+    }
+    .cta:hover { background: var(--acid-hover); }
+    .faq { margin-top: 4px; }
+    .qa { background: var(--card); border-radius: 16px; padding: 13px 14px; margin: 0 0 9px; box-shadow: 0 4px 14px rgba(22, 51, 0, .05); }
+    .qa p { font-size: 13.5px; line-height: 1.62; margin: 0; }
+    .related { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+    .related a {
+      display: inline-flex; align-items: center; min-height: 40px; padding: 0 13px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--line); color: var(--ink); font-size: 13px; font-weight: 600; text-decoration: none;
+    }
+    .disclaimer { font-size: 12px; line-height: 1.65; color: var(--ink-3); margin: 22px 0 0; padding: 0 2px; }
+    .disclaimer p { font-size: 12px; line-height: 1.65; margin: 0 0 5px; color: inherit; }
+    .foot { margin-top: 18px; padding: 14px 0 0; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-3); display: flex; flex-direction: column; gap: 4px; }
+    .foot a { color: var(--ink); font-weight: 700; }
+    .foot-links { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+    @media (min-width: 720px) {
+      .shell { padding: 24px 0; align-items: flex-start; }
+      .app {
+        max-width: 760px; min-height: 0; border-radius: 28px; box-shadow: 0 18px 44px rgba(22, 51, 0, .12);
+        padding: 22px 34px 30px;
+      }
+      h1 { font-size: 32px; }
+      h2 { font-size: 22px; margin-top: 32px; }
+      .lede { font-size: 16px; padding: 18px 20px; }
+      p { font-size: 15px; }
+      .card { padding: 18px 20px; }
+      table { font-size: 13.5px; }
+    }
+    @media (min-width: 1000px) {
+      .app { max-width: 880px; }
+    }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "계산기 1·2·3·4",
+      "item": "https://tools-123.pages.dev/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "횟수권 A vs B",
+      "item": "https://pass-calendar.pages.dev/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "환불 기준",
+      "item": "https://pass-calendar.pages.dev/refund/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "중간에 그만두면 환불은 어떻게 계산되나요?",
+  "description": "체육시설법 시행령 별표 3의2(이용료의 10분의 1 위약금)와 계속거래 고시를 구분해 정리합니다. 이 계산기는 환불액 계산기가 아님을 명시합니다.",
+  "inLanguage": "ko",
+  "datePublished": "2026-12-25",
+  "dateModified": "2026-12-25",
+  "mainEntityOfPage": {
+    "@type": "WebPage",
+    "@id": "https://pass-calendar.pages.dev/refund/"
+  },
+  "author": {
+    "@type": "Organization",
+    "name": "계산기 1·2·3·4",
+    "url": "https://tools-123.pages.dev/"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "계산기 1·2·3·4",
+    "url": "https://tools-123.pages.dev/"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "이 계산기로 환불액을 구할 수 있나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "아니요. 횟수권 비교 계산기는 기한 안에 실제로 쓸 수 있는 횟수와 실제 회당가만 계산합니다. 환불액은 이용 일수·이용 횟수·약관·법령에 따라 달라지므로 계산기 결과로 구할 수 없습니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "체육시설법 시행령 기준 환불은 어떻게 계산되나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "이용개시일 전이면 이용료에서 위약금(이용료의 1/10)을 뺀 금액, 이용개시일 이후면 이용료에서 이미 이용한 부분의 금액과 위약금(이용료의 1/10)을 뺀 금액입니다. 반환 사유·금액을 따로 약정하지 않은 경우에 적용됩니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "계속거래 고시와 체육시설법 시행령 기준은 어떻게 다른가요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "계속거래 고시는 헬스·필라테스 등 고시 업종에서 사업자 귀책 없이 해지될 때 위약금 상한을 총계약대금의 10%로 정합니다. 체육시설법 시행령은 약정이 없을 때 이용개시일 전후와 이용 부분을 반영한 반환 기준을 정합니다. 먼저 계약서의 약정을 확인하세요."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "요가·필라테스업 위약금 상한은 얼마인가요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "공정거래위원회 고시 제2019-9호에서 사업자 귀책사유 없이 해지·해제된 경우 위약금 한도는 총계약대금의 10%입니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "환급이 늦어지면 어떻게 하나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "체육시설법 시행령 제21조의3은 반환 사유가 발생한 날부터 3영업일 이내 반환을 정하고, 지연기간에 따라 반환 이용료에 연 15%를 곱한 지연이자를 함께 반환하도록 정합니다. 지급이 늦어지면 계약서와 법령을 근거로 소비자상담센터 1372 등에 상담하세요."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문 바로가기</a>
+  <div class="shell">
+    <div class="app">
+      <header class="topbar">
+        <a class="brand" href="/"><span class="brand-dot" aria-hidden="true"></span>횟수권 비교</a>
+        <a class="back-link" href="/">← 계산기로</a>
+      </header>
+      <nav class="crumbs" aria-label="현재 위치"><ol><li><a href="https://tools-123.pages.dev/">계산기 1·2·3·4</a></li><li><a href="/">횟수권 A vs B</a></li><li aria-current="page">환불 기준</li></ol></nav>
+      <main id="main">
+        <h1>중간에 그만두면 환불은 어떻게 계산되나요?</h1>
+        <p class="lede">환불액은 횟수권 비교 계산기로 구할 수 없습니다. 대신 체육시설법 시행령 제21조의3·별표 3의2는 약정이 없을 때 이용료의 1/10을 위약금으로 정하고, 계속거래 고시 제2019-9호는 헬스·요가·필라테스업의 위약금 상한을 총계약대금의 10%로 정합니다. 정확한 환불액은 계약서·업체 약관과 1372 상담으로 확인하세요.</p>
+<div class="card"><h3>이 계산기는 환불액 계산기가 아닙니다</h3><p>횟수권 비교 계산기는 기한 안에 실제로 쓸 수 있는 횟수와 실제 회당가만 계산합니다. 중도 해지 환불액은 이용 일수·이용 횟수·약관·법령에 따라 달라지므로 계산기 결과로 환불액을 구할 수 없습니다.</p><p class="small">정확한 환불액은 계약서·업체 약관과 거래 당시의 법령을 확인하세요. 이 페이지는 일반 정보이며 법률 자문이 아닙니다.</p></div>
+<h2>1. 체육시설법 시행령 — 이용료의 10분의 1 위약금</h2>
+<p>체육시설의 설치·이용에 관한 법률 시행령 제21조의3은 일반이용자와 반환 사유·금액을 따로 약정하지 않은 경우 별표 3의2의 기준으로 반환 사유가 발생한 날부터 3영업일 이내에 이용료를 반환하도록 정합니다. 반환이 늦어지면 지연기간에 따라 반환 이용료에 연 15%를 곱한 지연이자를 함께 반환해야 합니다.</p>
+<div class="table-wrap wide" style="--tw:600px"><table><thead><tr><th>구분</th><th>반환금액</th><th>위약금</th></tr></thead><tbody><tr><td>이용개시일 전 (본인의 사정)</td><td>이용료 − 위약금</td><td>이용료의 1/10</td></tr><tr><td>이용개시일 이후 (본인의 사정)</td><td>이용료 − 이미 이용한 부분의 금액 − 위약금</td><td>이용료의 1/10</td></tr><tr><td>폐업·휴업 등 영업을 계속할 수 없는 경우</td><td>위약금을 빼지 않고 더해 반환</td><td>—</td></tr></tbody></table></div>
+<div class="card"><p class="small">이미 이용한 부분의 금액은 계약이 이용 기간으로 정해졌으면 이용료 × 경과 기간일수 ÷ 계약상 이용기간일수, 이용 횟수로 정해졌으면 이용료 × 이용 횟수 ÷ 계약상 이용횟수로 계산합니다(별표 3의2). 이용료에는 계약금·입회금·가입비·부대시설 이용료가 포함되지만 보증금은 포함되지 않습니다.</p><p class="small">출처: <a href="https://www.law.go.kr/lsLinkProc.do?chrClsCd=010202&amp;joNo=002103000&amp;lsNm=%EC%B2%B4%EC%9C%A1%EC%8B%9C%EC%84%A4%EC%9D%98%20%EC%84%A4%EC%B9%98%E3%86%8D%EC%9D%B4%EC%9A%A9%EC%97%90%20%EA%B4%80%ED%95%9C%20%EB%B2%95%EB%A5%A0%20%EC%8B%9C%ED%96%89%EB%A0%B9&amp;mode=10" target="_blank" rel="noopener noreferrer">국가법령정보센터 체육시설법 시행령 제21조의3</a> · <a href="https://www.law.go.kr/%EB%B2%95%EB%A0%B9/%EC%B2%B4%EC%9C%A1%EC%8B%9C%EC%84%A4%EC%9D%98%EC%84%A4%EC%B9%98%E3%86%8D%EC%9D%B4%EC%9A%A9%EC%97%90%EA%B4%80%ED%95%9C%EB%B2%95%EB%A5%A0%EC%8B%9C%ED%96%89%EB%A0%B9" target="_blank" rel="noopener noreferrer">체육시설법 시행령</a></p></div>
+<h2>2. 계속거래 고시 — 헬스·필라테스 등 고시 업종의 위약금 10% 상한</h2>
+<p>공정거래위원회 고시 제2019-9호(계속거래 등의 해지·해제에 따른 위약금 및 대금의 환급에 관한 산정기준, 시행 2019-11-19)는 방문판매법상 계속거래 중 일부 업종에 적용됩니다. 헬스·피트니스업과 요가·필라테스업이 포함되며, 사업자의 귀책사유 없이 계약이 해지·해제되면 위약금은 총계약대금의 10%를 넘을 수 없습니다.</p>
+<div class="table-wrap wide" style="--tw:560px"><table><thead><tr><th>항목</th><th>기준</th></tr></thead><tbody><tr><td>적용 업종</td><td>국내결혼중개업, 컴퓨터 통신교육업, 헬스·피트니스업, 요가·필라테스업, 미용업, 학습지업</td></tr><tr><td>위약금 상한</td><td>헬스·피트니스업·요가·필라테스업·미용업: 총계약대금의 10%</td></tr><tr><td>환급액</td><td>계약대금 − 해지 의사 도달 시점까지 공급받은 단위대금 − 부가상품 가액 − 위약금</td></tr><tr><td>기한 도래</td><td>직접 이용하지 않았어도 기한이 도래해 이용할 수 있었던 부분은 공급이 있었던 것으로 봅니다</td></tr></tbody></table></div>
+<div class="card"><p class="small">총계약대금에는 계약금·입회금·가입비 등이 포함되지만 보증금은 포함되지 않습니다. 출처: <a href="https://www.law.go.kr/LSW/admRulInfoP.do?admRulSeq=2100000183832" target="_blank" rel="noopener noreferrer">국가법령정보센터 계속거래 고시 제2019-9호</a> · <a href="https://www.ftc.go.kr/" target="_blank" rel="noopener noreferrer">공정거래위원회</a></p></div>
+<h2>3. 계약서·약관과 소비자분쟁해결기준</h2>
+<p>체육시설법 시행령 기준은 이용료 반환 사유와 금액을 일반이용자와 따로 약정하지 않은 때에 적용됩니다. 약정이 있으면 계약서를 먼저 보고, 그 위약금이 고시 상한과 법령을 넘지 않는지 확인합니다. 소비자분쟁해결기준은 분쟁 해결을 위한 권고 기준으로 활용됩니다.</p>
+<div class="card"><p>분쟁이 생기면 소비자상담센터 1372, 한국소비자원, 소비자24를 통해 상담·조정을 신청할 수 있습니다: <a href="https://www.consumer.go.kr/" target="_blank" rel="noopener noreferrer">소비자24</a> · <a href="https://www.kca.go.kr/" target="_blank" rel="noopener noreferrer">한국소비자원</a> · 1372</p></div>
+<div class="card"><p class="small">이 페이지의 법령·고시 내용은 2026-12-25 기준 국가법령정보센터와 공정거래위원회 고시에서 확인한 일반 정보입니다. 개별 계약의 환불액 판단은 계약서와 전문가 상담을 우선하세요.</p></div>
+      <a class="cta" href="/">횟수권 실제 회당가 계산하러 가기 →</a>
+      <section class="faq" aria-labelledby="faqTitle">
+  <h2 id="faqTitle">자주 묻는 질문</h2>
+  <div class="qa"><h3>이 계산기로 환불액을 구할 수 있나요?</h3><p>아니요. 횟수권 비교 계산기는 기한 안에 실제로 쓸 수 있는 횟수와 실제 회당가만 계산합니다. 환불액은 이용 일수·이용 횟수·약관·법령에 따라 달라지므로 계산기 결과로 구할 수 없습니다.</p></div>
+  <div class="qa"><h3>체육시설법 시행령 기준 환불은 어떻게 계산되나요?</h3><p>이용개시일 전이면 이용료에서 위약금(이용료의 1/10)을 뺀 금액, 이용개시일 이후면 이용료에서 이미 이용한 부분의 금액과 위약금(이용료의 1/10)을 뺀 금액입니다. 반환 사유·금액을 따로 약정하지 않은 경우에 적용됩니다.</p></div>
+  <div class="qa"><h3>계속거래 고시와 체육시설법 시행령 기준은 어떻게 다른가요?</h3><p>계속거래 고시는 헬스·필라테스 등 고시 업종에서 사업자 귀책 없이 해지될 때 위약금 상한을 총계약대금의 10%로 정합니다. 체육시설법 시행령은 약정이 없을 때 이용개시일 전후와 이용 부분을 반영한 반환 기준을 정합니다. 먼저 계약서의 약정을 확인하세요.</p></div>
+  <div class="qa"><h3>요가·필라테스업 위약금 상한은 얼마인가요?</h3><p>공정거래위원회 고시 제2019-9호에서 사업자 귀책사유 없이 해지·해제된 경우 위약금 한도는 총계약대금의 10%입니다.</p></div>
+  <div class="qa"><h3>환급이 늦어지면 어떻게 하나요?</h3><p>체육시설법 시행령 제21조의3은 반환 사유가 발생한 날부터 3영업일 이내 반환을 정하고, 지연기간에 따라 반환 이용료에 연 15%를 곱한 지연이자를 함께 반환하도록 정합니다. 지급이 늦어지면 계약서와 법령을 근거로 소비자상담센터 1372 등에 상담하세요.</p></div>
+</section>
+      <nav class="related" aria-label="관련 페이지"><a href="/expiry/">유효기간·제외일</a><a href="/break-even/">손익분기 계산법</a><a href="/pt/">PT 10회권</a><a href="/pilates/">필라테스 횟수권</a><a href="/faq/">FAQ</a></nav>
+      <div class="disclaimer">
+        <p>단순 참고용 계산입니다. 환불·보강·홀딩 권리는 각 업체 계약서를 기준으로 합니다.</p>
+        <p>비공식 독립 도구 · 입력값은 서버로 전송되지 않습니다. 조건 링크(URL)에는 공유를 위해 입력한 조건값이 포함됩니다.</p>
+        <p>기준일 2026-12-25</p>
+      </div>
+
+      <footer class="foot">
+        <span class="foot-links"><a href="/">← 횟수권 A vs B</a><a href="https://tools-123.pages.dev/" target="_blank" rel="noopener noreferrer">다른 계산기 보기 — 계산기 1·2·3·4</a></span>
+        <span>비공식 독립 도구 · 입력 조건으로 계산합니다.</span>
+      </footer>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

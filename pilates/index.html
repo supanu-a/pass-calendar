@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>필라테스 10회권 회당 가격·유효기간 계산 — 못 간 날 반영</title>
+  <meta name="description" content="필라테스·요가 수업 횟수권을 달력에 대고 기한 안에 몇 회 갈 수 있는지, 1회당 실제 비용이 얼마인지 계산합니다. 만료일·제외일 반영.">
+  <link rel="canonical" href="https://pass-calendar.pages.dev/pilates/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="횟수권 A vs B">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="필라테스 10회권 회당 가격·유효기간 계산 — 못 간 날 반영">
+  <meta property="og:description" content="필라테스·요가 수업 횟수권을 달력에 대고 기한 안에 몇 회 갈 수 있는지, 1회당 실제 비용이 얼마인지 계산합니다. 만료일·제외일 반영.">
+  <meta property="og:url" content="https://pass-calendar.pages.dev/pilates/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="필라테스 10회권 회당 가격·유효기간 계산 — 못 간 날 반영">
+  <meta name="twitter:description" content="필라테스·요가 수업 횟수권을 달력에 대고 기한 안에 몇 회 갈 수 있는지, 1회당 실제 비용이 얼마인지 계산합니다. 만료일·제외일 반영.">
+  <meta name="theme-color" content="#163300">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23163300'/%3E%3Crect x='12' y='16' width='40' height='32' rx='8' fill='%239FE870'/%3E%3Cpath d='M22 32h20M32 24v16' stroke='%23163300' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+    @import url('../fonts/fonts.css');
+    :root {
+      --acid: #9FE870; --acid-hover: #93DF62; --ink: #163300; --ink-2: #5E7A4E; --ink-3: #7C9370;
+      --line: #E6ECE0; --mint: #E2F6D5; --soft: #EEF3E8; --app-bg: #F5F8F0; --card: #FFFFFF;
+      --text-body: #42563A; --radius-card: 22px; --shadow-card: 0 10px 28px rgba(22, 51, 0, .07);
+      --font: 'Inter', 'Pretendard', system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR',
+        'Noto Sans CJK KR', 'Malgun Gothic', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; background: var(--app-bg); }
+    body {
+      margin: 0; min-height: 100vh; color: var(--ink); background: var(--app-bg);
+      font-family: var(--font); font-size: 15px; font-weight: 500; line-height: 1.55;
+      word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased;
+      font-feature-settings: "tnum" 1;
+    }
+    h1, h2, h3, p, ul, ol, dl, dd, dt, figure { margin: 0; }
+    h1, h2, h3 { text-decoration: none; border: 0; box-shadow: none; background-image: none; color: var(--ink); font-weight: 700; }
+    a { color: var(--ink); text-underline-offset: 2px; }
+    a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 8px; }
+    .skip-link {
+      position: absolute; left: -9999px; top: 8px; z-index: 200; padding: 8px 12px; border-radius: 10px;
+      background: var(--ink); color: #fff; font-size: 13px; font-weight: 700; text-decoration: none;
+    }
+    .skip-link:focus { left: 12px; }
+    .shell { display: flex; justify-content: center; }
+    .app { width: 100%; max-width: 470px; min-height: 100vh; min-height: 100dvh; background: var(--app-bg); padding: 10px 20px 28px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0 10px; }
+    .brand { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-size: 17px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--acid); box-shadow: 0 0 0 3px var(--ink); flex: none; }
+    .back-link {
+      flex: none; display: inline-flex; align-items: center; min-height: 38px; padding: 0 13px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--line); color: var(--ink); font-size: 13px; font-weight: 700;
+      text-decoration: none; white-space: nowrap;
+    }
+    .crumbs { font-size: 12px; color: var(--ink-3); margin: 0 0 12px; }
+    .crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; list-style: none; margin: 0; padding: 0; }
+    .crumbs a { color: inherit; text-decoration: none; }
+    .crumbs li + li::before { content: "›"; margin-right: 4px; color: #B4C3AA; }
+    .crumbs [aria-current] { color: var(--ink-2); font-weight: 600; }
+    h1 { font-size: 26px; line-height: 1.28; letter-spacing: -0.025em; margin: 0 0 10px; }
+    h2 { font-size: 19px; line-height: 1.35; letter-spacing: -0.015em; margin: 26px 0 9px; }
+    h3 { font-size: 15px; line-height: 1.4; margin: 0 0 4px; }
+    .lede {
+      font-size: 15px; line-height: 1.62; color: var(--ink); background: var(--card); border-radius: var(--radius-card);
+      padding: 15px 16px; margin: 0 0 8px; box-shadow: var(--shadow-card);
+    }
+    p { font-size: 14.5px; line-height: 1.65; color: var(--text-body); margin: 0 0 10px; }
+    .card { background: var(--card); border-radius: var(--radius-card); padding: 15px 16px; margin: 0 0 12px; box-shadow: var(--shadow-card); }
+    .card p:last-child { margin-bottom: 0; }
+    .small { font-size: 12.5px; line-height: 1.6; color: var(--ink-3); }
+    .steps { margin: 0; padding-left: 19px; font-size: 14px; line-height: 1.65; color: var(--text-body); }
+    .steps li { margin: 0 0 6px; }
+    .steps li:last-child { margin-bottom: 0; }
+    .table-wrap {
+      width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; background: var(--card);
+      border-radius: 16px; box-shadow: var(--shadow-card); margin: 0 0 12px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.45; }
+    .table-wrap.wide table { min-width: var(--tw, 560px); }
+    th, td { padding: 9px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+    th { background: var(--soft); color: var(--ink); font-weight: 700; white-space: normal; }
+    tr:last-child td { border-bottom: 0; }
+    th.num, td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    td.num { font-weight: 700; color: var(--ink); }
+    .win { color: var(--ink); font-weight: 700; background: var(--mint); }
+    .muted { color: var(--ink-3); font-weight: 500; }
+    .cta {
+      display: flex; align-items: center; justify-content: center; min-height: 52px; margin: 18px 0 4px;
+      padding: 0 18px; border-radius: 16px; background: var(--acid); color: var(--ink); text-decoration: none;
+      font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+    }
+    .cta:hover { background: var(--acid-hover); }
+    .faq { margin-top: 4px; }
+    .qa { background: var(--card); border-radius: 16px; padding: 13px 14px; margin: 0 0 9px; box-shadow: 0 4px 14px rgba(22, 51, 0, .05); }
+    .qa p { font-size: 13.5px; line-height: 1.62; margin: 0; }
+    .related { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+    .related a {
+      display: inline-flex; align-items: center; min-height: 40px; padding: 0 13px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--line); color: var(--ink); font-size: 13px; font-weight: 600; text-decoration: none;
+    }
+    .disclaimer { font-size: 12px; line-height: 1.65; color: var(--ink-3); margin: 22px 0 0; padding: 0 2px; }
+    .disclaimer p { font-size: 12px; line-height: 1.65; margin: 0 0 5px; color: inherit; }
+    .foot { margin-top: 18px; padding: 14px 0 0; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-3); display: flex; flex-direction: column; gap: 4px; }
+    .foot a { color: var(--ink); font-weight: 700; }
+    .foot-links { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+    @media (min-width: 720px) {
+      .shell { padding: 24px 0; align-items: flex-start; }
+      .app {
+        max-width: 760px; min-height: 0; border-radius: 28px; box-shadow: 0 18px 44px rgba(22, 51, 0, .12);
+        padding: 22px 34px 30px;
+      }
+      h1 { font-size: 32px; }
+      h2 { font-size: 22px; margin-top: 32px; }
+      .lede { font-size: 16px; padding: 18px 20px; }
+      p { font-size: 15px; }
+      .card { padding: 18px 20px; }
+      table { font-size: 13.5px; }
+    }
+    @media (min-width: 1000px) {
+      .app { max-width: 880px; }
+    }
+  </style>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "계산기 1·2·3·4",
+      "item": "https://tools-123.pages.dev/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "횟수권 A vs B",
+      "item": "https://pass-calendar.pages.dev/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "필라테스 횟수권",
+      "item": "https://pass-calendar.pages.dev/pilates/"
+    }
+  ]
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "횟수권 A vs B — 필라테스 횟수권",
+  "url": "https://pass-calendar.pages.dev/pilates/",
+  "description": "필라테스·요가 수업 횟수권을 달력에 대고 기한 안에 몇 회 갈 수 있는지, 1회당 실제 비용이 얼마인지 계산합니다. 만료일·제외일 반영.",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Any",
+  "isAccessibleForFree": true,
+  "inLanguage": "ko",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "KRW"
+  },
+  "publisher": {
+    "@type": "Organization",
+    "name": "계산기 1·2·3·4",
+    "url": "https://tools-123.pages.dev/"
+  }
+}
+  </script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "필라테스 10회권 회당 가격은 어떻게 계산하나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "가격을 기한 안에 실제로 쓸 수 있는 횟수로 나눕니다. 10회권 250,000원을 10번 다 쓸 수 있으면 25,000원, 20회권 440,000원을 16번만 쓸 수 있으면 27,500원입니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "필라테스 20회권은 유효기간이 얼마나 있어야 10회권보다 유리한가요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "20회권 440,000원은 표시 회당가 22,000원, 10회권 250,000원은 25,000원입니다. 주 2회(화·목) 기준으로 90일 기간에는 25번이 가능해 20회를 다 채우므로 20회권이 3,000원 유리하고, 60일이면 16번만 가능해 실제 회당가가 27,500원으로 올라가 10회권이 2,500원 유리합니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "유효기간이 지나면 남은 횟수는 어떻게 되나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "이 계산기는 만료일까지 가능한 날만 세어 실제 회당가와 기한 내 못 쓰는 횟수를 보여 줍니다. 만료 뒤 남은 횟수의 환불·연장·양도 가능 여부는 업체 계약서와 약관을 따르며, 이 도구는 판단하지 않습니다."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "요가 수업도 같은 방식으로 계산되나요?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "네. 수업 요일과 기간, 횟수권 가격·횟수만 바꾸면 요가·필라테스 수업 횟수권에도 같은 계산을 씁니다. 종목 예시 버튼의 필라테스 프리셋은 20회권 440,000원 / 10회권 250,000원입니다."
+      }
+    }
+  ]
+}
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문 바로가기</a>
+  <div class="shell">
+    <div class="app">
+      <header class="topbar">
+        <a class="brand" href="/"><span class="brand-dot" aria-hidden="true"></span>횟수권 비교</a>
+        <a class="back-link" href="/">← 계산기로</a>
+      </header>
+      <nav class="crumbs" aria-label="현재 위치"><ol><li><a href="https://tools-123.pages.dev/">계산기 1·2·3·4</a></li><li><a href="/">횟수권 A vs B</a></li><li aria-current="page">필라테스 횟수권</li></ol></nav>
+      <main id="main">
+        <h1>필라테스 10회권, 기한 안에 다 쓸 수 있을까?</h1>
+        <p class="lede">필라테스 20회권 440,000원(표시 22,000원/회)은 주 2회(화·목) 60일 기간이면 16번만 가능해 실제 회당 ₩27,500, 90일이면 20회를 다 채워 ₩22,000입니다. 10회권 250,000원(표시 25,000원/회)과 비교하면 60일에서는 10회권이, 90일에서는 20회권이 각각 ₩2,500·₩3,000 유리합니다.</p>
+<div class="card"><ol class="steps"><li>필라테스 20회권을 주 2회(화·목) 다닌다고 가정합니다.</li><li>기간 안에 화·목이 몇 번 있는지 세고, 20회를 넘으면 20회만 셉니다.</li><li>실제 회당가 = 440,000원 ÷ 실제 사용 횟수</li></ol><p class="small">A 20회권 440,000원(표시 22,000원/회) · B 10회권 250,000원(표시 25,000원/회) 기준입니다.</p></div>
+<h2>기간에 따라 20회권의 실제 회당가가 달라집니다</h2>
+<div class="table-wrap wide" style="--tw:760px"><table><thead><tr><th>기간 (화·목만 가능)</th><th>20회권 가능일·사용</th><th>20회권 실제 회당가</th><th>10회권 실제 회당가</th><th>링크</th></tr></thead><tbody><tr><td>45일 (2026-12-25 ~ 2027-02-07)</td><td>12일 · 12회 사용 · 8회 못 씀</td><td><span class="">₩36,667</span></td><td class="win"><span class="win">₩25,000</span></td><td><a href="/?lang=ko&amp;cur=KRW&amp;s=2026-12-25&amp;e=2027-02-07&amp;wd=24&amp;cap=&amp;x=&amp;an=%ED%95%84%EB%9D%BC%ED%85%8C%EC%8A%A4%2020%ED%9A%8C&amp;ap=440000&amp;ac=20&amp;ae=&amp;bn=%ED%95%84%EB%9D%BC%ED%85%8C%EC%8A%A4%2010%ED%9A%8C&amp;bp=250000&amp;bc=10&amp;be=">조건 열기</a></td></tr><tr><td>60일 (2026-12-25 ~ 2027-02-22)</td><td>16일 · 16회 사용 · 4회 못 씀</td><td><span class="">₩27,500</span></td><td class="win"><span class="win">₩25,000</span></td><td><a href="/?lang=ko&amp;cur=KRW&amp;s=2026-12-25&amp;e=2027-02-22&amp;wd=24&amp;cap=&amp;x=&amp;an=%ED%95%84%EB%9D%BC%ED%85%8C%EC%8A%A4%2020%ED%9A%8C&amp;ap=440000&amp;ac=20&amp;ae=&amp;bn=%ED%95%84%EB%9D%BC%ED%85%8C%EC%8A%A4%2010%ED%9A%8C&amp;bp=250000&amp;bc=10&amp;be=">조건 열기</a></td></tr><tr><td>90일 (2026-12-25 ~ 2027-03-24)</td><td>25일 · 20회 사용 · 0회 못 씀</td><td class="win"><span class="win">₩22,000</span></td><td><span class="">₩25,000</span></td><td><a href="/?lang=ko&amp;cur=KRW&amp;s=2026-12-25&amp;e=2027-03-24&amp;wd=24&amp;cap=&amp;x=&amp;an=%ED%95%84%EB%9D%BC%ED%85%8C%EC%8A%A4%2020%ED%9A%8C&amp;ap=440000&amp;ac=20&amp;ae=&amp;bn=%ED%95%84%EB%9D%BC%ED%85%8C%EC%8A%A4%2010%ED%9A%8C&amp;bp=250000&amp;bc=10&amp;be=">조건 열기</a></td></tr></tbody></table></div>
+<div class="card"><p>60일 동안 화·목은 16번뿐이라 20회권은 16번만 쓰고 4번을 못 씁니다. 실제 회당가는 ₩27,500로 올라가 표시 회당가 22,000원보다 ₩5,500 비싸집니다. 이때는 10회권 ₩25,000이 회당 ₩2,500 더 저렴합니다.</p><p class="small">45일이면 화·목이 12번뿐이라 실제 회당가가 ₩36,667까지 올라갑니다. 90일이면 25번이 가능해 20회를 다 채우고 ₩22,000이 됩니다.</p></div>
+<h2>유효기간을 넣는 방법</h2>
+<div class="card"><p>첫 화면의 '추가 설정'을 펼치면 A 만료일·B 만료일을 넣을 수 있습니다. 만료일을 넣으면 계산 기간 종료일보다 먼저 끝나는 쪽은 그 날짜까지만 가능한 날을 셉니다. 예를 들어 20회권 유효기간이 60일이면 시작일이 2026-12-25일 때 만료일에 60일째 되는 날인 2027-02-22를 넣고, 10회권은 유효기간이 더 길면 비워 두면 전체 기간으로 계산합니다.</p></div>
+<div class="card"><p class="small">수업을 못 가는 날은 달력에서 그 날짜를 눌러 제외일로 표시할 수 있습니다. 제외일은 가능 요일에 해당하는 날만 셉니다. 만료 뒤 남은 횟수의 환불·연장은 업체 계약서를 따릅니다. <a href="/?lang=ko&amp;cur=KRW&amp;s=2026-12-25&amp;e=2027-02-22&amp;wd=24&amp;cap=&amp;x=&amp;an=%ED%95%84%EB%9D%BC%ED%85%8C%EC%8A%A4%2020%ED%9A%8C&amp;ap=440000&amp;ac=20&amp;ae=&amp;bn=%ED%95%84%EB%9D%BC%ED%85%8C%EC%8A%A4%2010%ED%9A%8C&amp;bp=250000&amp;bc=10&amp;be=">이 조건을 계산기에서 열기 →</a></p></div>
+      <a class="cta" href="/">내 필라테스 횟수권 조건으로 계산하기 →</a>
+      <section class="faq" aria-labelledby="faqTitle">
+  <h2 id="faqTitle">자주 묻는 질문</h2>
+  <div class="qa"><h3>필라테스 10회권 회당 가격은 어떻게 계산하나요?</h3><p>가격을 기한 안에 실제로 쓸 수 있는 횟수로 나눕니다. 10회권 250,000원을 10번 다 쓸 수 있으면 25,000원, 20회권 440,000원을 16번만 쓸 수 있으면 27,500원입니다.</p></div>
+  <div class="qa"><h3>필라테스 20회권은 유효기간이 얼마나 있어야 10회권보다 유리한가요?</h3><p>20회권 440,000원은 표시 회당가 22,000원, 10회권 250,000원은 25,000원입니다. 주 2회(화·목) 기준으로 90일 기간에는 25번이 가능해 20회를 다 채우므로 20회권이 3,000원 유리하고, 60일이면 16번만 가능해 실제 회당가가 27,500원으로 올라가 10회권이 2,500원 유리합니다.</p></div>
+  <div class="qa"><h3>유효기간이 지나면 남은 횟수는 어떻게 되나요?</h3><p>이 계산기는 만료일까지 가능한 날만 세어 실제 회당가와 기한 내 못 쓰는 횟수를 보여 줍니다. 만료 뒤 남은 횟수의 환불·연장·양도 가능 여부는 업체 계약서와 약관을 따르며, 이 도구는 판단하지 않습니다.</p></div>
+  <div class="qa"><h3>요가 수업도 같은 방식으로 계산되나요?</h3><p>네. 수업 요일과 기간, 횟수권 가격·횟수만 바꾸면 요가·필라테스 수업 횟수권에도 같은 계산을 씁니다. 종목 예시 버튼의 필라테스 프리셋은 20회권 440,000원 / 10회권 250,000원입니다.</p></div>
+</section>
+      <nav class="related" aria-label="관련 페이지"><a href="/pt/">PT 10회권</a><a href="/break-even/">손익분기 계산법</a><a href="/expiry/">유효기간·제외일</a><a href="/refund/">환불 기준</a><a href="/faq/">FAQ</a></nav>
+      <div class="disclaimer">
+        <p>단순 참고용 계산입니다. 환불·보강·홀딩 권리는 각 업체 계약서를 기준으로 합니다.</p>
+        <p>비공식 독립 도구 · 입력값은 서버로 전송되지 않습니다. 조건 링크(URL)에는 공유를 위해 입력한 조건값이 포함됩니다.</p>
+        <p>기준일 2026-12-25</p>
+      </div>
+
+      <footer class="foot">
+        <span class="foot-links"><a href="/">← 횟수권 A vs B</a><a href="https://tools-123.pages.dev/" target="_blank" rel="noopener noreferrer">다른 계산기 보기 — 계산기 1·2·3·4</a></span>
+        <span>비공식 독립 도구 · 입력 조건으로 계산합니다.</span>
+      </footer>
+      </main>
+    </div>
+  </div>
+</body>
+</html>
