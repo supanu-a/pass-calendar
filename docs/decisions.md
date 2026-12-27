@@ -18,6 +18,7 @@ PT·필라테스·수영·과외·공방 같은 횟수권을 2개(A vs B) 놓고
 | v4.5 | 2026-12-24 | `e3207c3` + 후속 | `/en/` `/ja/`(및 `/ko/`) 본문을 빌드 때 해당 언어로 미리 렌더링(예시 금액·가격 기호도 언어 기본 통화 $·¥), `og:site_name`·`apple-mobile-web-app-title` 번역, `CACHE_NAME = pass-calendar-v4-5`. 계산 로직 변경 없음 | `node tests/logic-test.js` 통과 · `verify.py` 미실행(브라우저 없음) |
 | v4.6 | 2026-12-24 | (이 커밋) | 화면 안 개인정보처리방침 문구를 사실대로 수정(KO/EN/JA): 언어·통화와 마지막 입력값이 브라우저 저장소에만 남음, 현재 광고 없음. 확인할 수 없던 "개인을 식별하는 정보는 수집하지 않습니다" 문장 삭제. `CACHE_NAME = pass-calendar-v4-6` | `node tests/logic-test.js` 통과 · `verify.py` 미실행(브라우저 없음) |
 | v4.7 | 2026-12-24 | (이 커밋) | 첫 화면에 `입력값 지우기` 버튼(KO/EN/JA): 저장된 마지막 입력값(`passcalc.inputs`)을 지우고 입력 칸을 비움(기간은 기본 90일로, 언어·통화 설정은 유지). 화면 안 개인정보 문구와 `privacy.html`에 안내 추가. `CACHE_NAME = pass-calendar-v4-7` | `node tests/logic-test.js` 통과 · `verify.py` 미실행(브라우저 없음) |
+| v4.8 | 2026-12-27 | (이 커밋) | PC(≥1024px) 풀폭 2단 sticky 실시간 레이아웃: 440px 휴대폰 프레임 해체, 풀폭 sticky 상단 바(56px), 왼쪽 입력 / 오른쪽 `sticky` 결과 패널(476px, `top:68px`, `max-height:calc(100vh - 80px)`, 내부 스크롤), `layout.js`가 입력 변경마다 결과를 실시간 갱신(`PassCalc.desktopLive`·`restoreStep`). 모바일(<1024px) 2스텝 무변경. `CACHE_NAME = pass-calendar-v4-8` | `node tests/logic-test.js` 통과 · `python3 tests/verify.py` 24/24 그룹 PASS(1280×800·390×844) |
 
 ## 정한 것
 - **2스텝 UI**: 입력은 가운데만 → `확인` → 결과가 다음 화면. 첫 화면에 달력·결과·고지를 다 펼치지 않는다.
@@ -78,3 +79,11 @@ PT·필라테스·수영·과외·공방 같은 횟수권을 2개(A vs B) 놓고
 - 서브페이지 7장은 공유 이미지가 없다(`twitter:card` summary) → `ops/predeploy.json` `optional`에 `og:image`를 되돌려 이 항목만 경고로 둔다. 첫 페이지 `og:image`는 `tests/verify.py` 22에서 확인.
 - `tests/verify.py` 22: sitemap 기대값을 11 URL·`lastmod`(앞 4개 2026-12-24, 서브 7개 2026-12-25)로 갱신, 앞 4 URL의 hreflang 4종 유지·서브 7 URL에는 hreflang 없음, 7장 200·noindex 없음·`<meta name="robots">` 없음·canonical, GSC 인증 파일 200·본문, `_redirects` 규칙 확인 추가. `tests/logic-test.js`의 sitemap 기대값도 11 URL로 갱신.
 - 상세: `docs/seo-phase2.md`.
+
+## v4.8 변경 내용 (2026-12-27, PC 풀폭·2단 sticky)
+- **데스크톱 ≥1024px**: `@media (min-width: 1024px)` 블록만 추가(모바일 규칙 무변경). `html, body` 배경을 연그린으로, `.shell`/`.app` 프레임 해체(폭 100%, 둥근 모서리·그림자·overflow 해제).
+- **상단 바**: `.app-head` 풀폭 `sticky; top:0; height:56px; z-index:50`, 좌우 패딩 `max(24px, calc((100% - 1280px)/2))`.
+- **2단 격자**: `.app-main` `grid-template-columns: minmax(0,1fr) 476px; column-gap:20px; max-width:1280px`. 왼쪽 `#step1`(입력) / 오른쪽 `#step2`(결과)를 `hidden`이어도 `display:flex !important`로 항상 표시. `#step2`는 `position:sticky; top:68px; max-height:calc(100vh - 80px); overflow-y:auto`.
+- **실시간 브리지 `layout.js`(신규)**: `window.PassCalc.desktopLive()`로 두 단을 함께 보여 주고 다시 그리며, 입력·변경·클릭·언어 전환마다 결과 갱신. 모바일 폭으로 돌아가면 `restoreStep()`으로 기존 2스텝 상태 복원. 계산 로직 변경 없음.
+- **서비스 워커**: `CACHE_NAME = pass-calendar-v4-8`, 사전 캐시에 `./layout.js` 추가.
+- **테스트**: `tests/verify.py` t13 데스크톱 검사를 2단·sticky·실시간 갱신(가격 300,000→600,000 ⇒ 회당 ₩40,000)으로 교체, 기본 뷰포트를 모바일 390×844로 되돌림.

@@ -156,7 +156,7 @@ def pstate(page) -> dict:
     return page.evaluate('window.PassCalc.getState()')
 
 
-def open_page(browser, url=None, width=1280, height=1000, locale='ko-KR', mobile=False, dpr=1,
+def open_page(browser, url=None, width=390, height=844, locale='ko-KR', mobile=False, dpr=1,  # 기본은 모바일(2스텝) — 데스크톱 레이아웃은 t13 이 1280×800 으로 따로 검증
               block_sw=True, clipboard=True):
     kw = dict(
         viewport={'width': width, 'height': height},
@@ -1195,7 +1195,7 @@ def t10_footer_and_dialogs(browser, c: Checks):
 
 
 def t11_pwa_static(browser, c: Checks):
-    """PWA(매니페스트·아이콘·서비스 워커 캐시 v4-7·폰트) · hreflang/canonical/OG 메타 · _headers · README."""
+    """PWA(매니페스트·아이콘·서비스 워커 캐시 v4-8·폰트) · hreflang/canonical/OG 메타 · _headers · README."""
     # --- manifest & icons over HTTP
     status, raw, _ = http_get(BASE + 'manifest.json')
     c.eq(status, 200, 'manifest.json HTTP 200')
@@ -1234,7 +1234,7 @@ def t11_pwa_static(browser, c: Checks):
         st, data, _ = http_get(BASE + rel)
         c.ok(st == 200 and len(data) > 1000, f'{rel} HTTP {st} ({len(data)} bytes)')
     sw_txt = (SITE_DIR / 'sw.js').read_text(encoding='utf-8')
-    c.contains("pass-calendar-v4-7", sw_txt, 'sw.js CACHE_NAME pass-calendar-v4-7')
+    c.contains("pass-calendar-v4-8", sw_txt, 'sw.js CACHE_NAME pass-calendar-v4-8')
 
     # --- 서비스 워커가 실제 등록되고 앱 셸(폰트 포함)을 사전 캐시하는지 (SW 허용 컨텍스트)
     ctx, page, errs = open_page(browser, block_sw=False)
@@ -1248,11 +1248,11 @@ def t11_pwa_static(browser, c: Checks):
         c.ok(sw_info['active'], '서비스 워커 activated')
         cache_info = page.evaluate("""async () => {
             const keys = await caches.keys();
-            const c = await caches.open('pass-calendar-v4-7');
+            const c = await caches.open('pass-calendar-v4-8');
             const reqs = await c.keys();
             return { keys, paths: reqs.map((r) => new URL(r.url).pathname).sort() };
         }""")
-        c.ok('pass-calendar-v4-7' in cache_info['keys'], '캐시 pass-calendar-v4-7 생성')
+        c.ok('pass-calendar-v4-8' in cache_info['keys'], '캐시 pass-calendar-v4-8 생성')
         for need in ['/index.html', '/styles.css', '/app.js', '/i18n/ko.json', '/i18n/en.json', '/i18n/ja.json',
                      '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png',
                      '/fonts/fonts.css', '/fonts/PretendardVariable.woff2', '/fonts/Inter-700-latin.woff2',
@@ -1334,7 +1334,7 @@ def t12_build_i18n_script(browser, c: Checks):
                 c.contains(f'rel="canonical" href="{base2}{lang}/"', html_txt, f'{lang}/index.html canonical')
 
         # /en/ 페이지를 ko-KR 브라우저로 열어도 영어로 시작하는지
-        kw = dict(viewport={'width': 1280, 'height': 1000}, locale='ko-KR', timezone_id='Asia/Seoul', service_workers='block')
+        kw = dict(viewport={'width': 390, 'height': 844}, locale='ko-KR', timezone_id='Asia/Seoul', service_workers='block')
         ctx = browser.new_context(**kw)
         page = ctx.new_page()
         errs = []
@@ -1372,29 +1372,58 @@ def t13_layout_screenshots(browser, c: Checks):
     """390×844 모바일 / 1280×800 데스크톱: Step 1·Step 2 가로 스크롤 0, 레이아웃, ₩ 글리프, 콘솔 오류 0, 스크린샷."""
     SHOT_DIR.mkdir(parents=True, exist_ok=True)
 
-    # ================= Desktop 1280×800 =================
+    # ================= Desktop 1280×800 (PC 2단: 풀폭 sticky 상단 바 + 왼쪽 입력 / 오른쪽 sticky 실시간 결과) =================
     ctx, page, errs = open_page(browser, width=1280, height=800, dpr=1, locale='ko-KR')
     try:
         metrics = page.evaluate("""() => ({
             sw: document.documentElement.scrollWidth, iw: window.innerWidth,
             bw: document.body.scrollWidth, sh: document.documentElement.scrollHeight, ih: window.innerHeight,
             bodyBg: getComputedStyle(document.body).backgroundColor,
-            appBg: getComputedStyle(document.querySelector('#app')).backgroundColor,
         })""")
         c.ok(metrics['sw'] <= metrics['iw'], f'데스크톱 1280 Step1 가로 스크롤 없음 (scrollWidth {metrics["sw"]} ≤ {metrics["iw"]})')
         c.ok(metrics['bw'] <= metrics['iw'], '데스크톱 1280 Step1 body 가로 넘침 없음')
-        c.ok(metrics['sh'] <= 806, f'데스크톱 1280×800 Step1 한 화면에 들어옴 (실측 높이 {metrics["sh"]})')
-        c.eq(metrics['bodyBg'], 'rgb(159, 232, 112)', '데스크톱 바깥 캔버스 애시드 그린 #9FE870')
-        c.eq(metrics['appBg'], 'rgb(245, 248, 240)', '앱 프레임 배경 연그린 #F5F8F0')
+        c.eq(metrics['bodyBg'], 'rgb(245, 248, 240)', '데스크톱 바탕 연그린 #F5F8F0')
 
-        app_box = page.locator('#app').bounding_box()
-        c.ok(abs((app_box['x'] + app_box['width'] / 2) - 640) <= 2, f'데스크톱 중앙 앱 프레임 정렬 (중심 {app_box["x"] + app_box["width"] / 2:.1f})')
-        c.ok(380 <= app_box['width'] <= 460, f'데스크톱 앱 프레임 폭 440 내외 (실측 {app_box["width"]:.1f})')
-        c.ok(app_box['y'] >= 8 and app_box['y'] + app_box['height'] <= 800, '데스크톱 프레임이 뷰포트 안에 들어옴')
+        head = page.evaluate("""() => { const el = document.querySelector('.app-head'); const cs = getComputedStyle(el); const b = el.getBoundingClientRect();
+            return { pos: cs.position, h: Math.round(b.height), w: Math.round(b.width) }; }""")
+        c.eq(head['pos'], 'sticky', '데스크톱 상단 바 sticky')
+        c.eq(head['w'], 1280, '데스크톱 상단 바 풀폭')
+        c.eq(head['h'], 56, '데스크톱 상단 바 높이 56px')
 
-        # Step 1: 달력·입력 카드가 프레임 안, CTA 하단
+        # 760px 이상의 440px 휴대폰 프레임 해체
+        app_cs = page.evaluate("""() => { const cs = getComputedStyle(document.getElementById('app')); const b = document.getElementById('app').getBoundingClientRect();
+            return { w: Math.round(b.width), radius: cs.borderTopLeftRadius, shadow: cs.boxShadow }; }""")
+        c.eq(app_cs['w'], 1280, '데스크톱 프레임 해체 — 풀폭 1280')
+        c.eq(app_cs['radius'], '0px', '데스크톱 프레임 둥근 모서리 0')
+        c.eq(app_cs['shadow'], 'none', '데스크톱 프레임 그림자 없음')
+
+        s1 = page.locator('#step1').bounding_box()
+        s2 = page.locator('#step2').bounding_box()
+        c.ok(s1 and s1['width'] > 600, f'데스크톱 왼쪽 입력 컬럼 넓음 ({s1 and s1["width"]})')
+        c.ok(s2 and 440 <= s2['width'] <= 500, f'데스크톱 오른쪽 결과 패널 476px ({s2 and s2["width"]})')
+        c.ok(s1 and s2 and s2['x'] >= s1['x'] + s1['width'], '데스크톱 좌우 2단 배치')
+        st = page.evaluate("""() => { const cs = getComputedStyle(document.getElementById('step2'));
+            return { pos: cs.position, top: cs.top, maxH: cs.maxHeight, oy: cs.overflowY }; }""")
+        c.eq(st['pos'], 'sticky', '데스크톱 결과 패널 sticky')
+        c.eq(st['top'], '68px', '데스크톱 결과 패널 top 68px')
+        c.eq(st['maxH'], '720px', '데스크톱 결과 패널 max-height calc(100vh - 80px)')
+        c.eq(st['oy'], 'auto', '데스크톱 결과 패널 내부 스크롤')
+        c.ok(page.locator('#step2').is_visible(), '데스크톱: 클릭 없이 결과 패널 표시')
+        c.eq(page.locator('#step2').get_attribute('hidden'), None, '데스크톱: 결과 패널 항상 렌더(실시간)')
+        c.eq(txt(page, '#resultBig'), '₩30,000', '데스크톱: 첫 화면부터 기본 결과 표시 (A 10회 300,000)')
+
+        # 입력 변경 → 버튼 클릭 없이 실시간 결과 갱신 (A 600,000 → 회당 60,000 → B ₩40,000 승)
+        page.locator('#priceA').fill('600000')
+        page.wait_for_timeout(150)
+        c.eq(txt(page, '#resultBig'), '₩40,000', '데스크톱: 입력 즉시 결과 갱신')
+        c.eq(step(page), 'input', '데스크톱: 버튼 없이 실시간(step input 유지)')
+        page.locator('#priceA').fill('300000')
+        page.wait_for_timeout(150)
+        c.eq(txt(page, '#resultBig'), '₩30,000', '데스크톱: 값 되돌리면 결과 복귀')
+
+        # Step 1: 달력·입력 카드, CTA
         cta_box = page.locator('#confirmBtn').bounding_box()
-        c.ok(cta_box['y'] + cta_box['height'] <= 800, '데스크톱 확인 버튼이 뷰포트 안')
+        c.ok(cta_box and cta_box['y'] + cta_box['height'] <= 800, '데스크톱 확인 버튼이 뷰포트 안')
         cta_r = page.evaluate("""() => { const b = document.querySelector('#confirmBtn').getBoundingClientRect(); const cs = getComputedStyle(document.querySelector('#confirmBtn')); return { bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, h: b.height }; }""")
         c.eq(cta_r['bg'], 'rgb(159, 232, 112)', '확인 버튼 애시드 그린 배경')
         c.eq(cta_r['radius'], '999px', '확인 버튼 알약형 radius')
@@ -1412,37 +1441,36 @@ def t13_layout_screenshots(browser, c: Checks):
             bigColor: getComputedStyle(document.querySelector('#resultBig')).color,
             bannerBg: getComputedStyle(document.querySelector('#diffBanner')).backgroundColor })""")
         c.ok(m2['sw'] <= m2['iw'], '데스크톱 1280 Step2 가로 스크롤 없음')
-        c.eq(m2['bigFont'], '56px', '데스크톱 대형 숫자 56px')
+        c.eq(m2['bigFont'], '54px', '데스크톱 대형 숫자 54px')
         c.eq(m2['bigColor'], 'rgb(22, 51, 0)', '대형 숫자 잉크 #163300')
         c.eq(m2['bannerBg'], 'rgb(226, 246, 213)', '차이 배너 연민트 #E2F6D5')
+        c.ok(page.locator('#step1').is_visible(), '데스크톱: 확인 후에도 입력 단 유지')
         page.screenshot(path=str(SHOT_DIR / 'wise-desktop-step2.png'))
         c.ok((SHOT_DIR / 'wise-desktop-step2.png').stat().st_size > 20000, 'wise-desktop-step2.png 저장')
         open_more(page)
         page.wait_for_timeout(250)
         sw3 = page.evaluate('[document.documentElement.scrollWidth, window.innerWidth]')
         c.ok(sw3[0] <= sw3[1], '데스크톱 Step2 자세히 보기 펼침 가로 스크롤 없음')
+        panel_scroll = page.evaluate("""() => { const p = document.getElementById('step2');
+            return { scrollable: p.scrollHeight > p.clientHeight + 1, sh: p.scrollHeight, ch: p.clientHeight }; }""")
+        c.ok(panel_scroll['scrollable'], f'데스크톱: 자세히 보기 펼치면 결과 패널 내부 스크롤 ({panel_scroll["sh"]}>{panel_scroll["ch"]})')
         page.screenshot(path=str(SHOT_DIR / 'wise-desktop-step2-details.png'), full_page=True)
-        back(page)
 
-        # EN / JA 데스크톱
+        # EN / JA 데스크톱 (2단 동시 노출 — 다시 입력 없이 언어 전환)
         choose_lang(page, 'en')
         wait_lang(page, 'en')
         sw_en = page.evaluate('[document.documentElement.scrollWidth, window.innerWidth]')
         c.ok(sw_en[0] <= sw_en[1], f'데스크톱 1280 EN 가로 스크롤 없음 ({sw_en[0]} ≤ {sw_en[1]})')
         c.eq(txt(page, '#scheduleTitle'), 'Schedule', '데스크톱 EN 라벨')
         page.screenshot(path=str(SHOT_DIR / 'wise-desktop-step1-en.png'))
-        confirm(page)
-        page.wait_for_timeout(350)
         sw_en2 = page.evaluate('[document.documentElement.scrollWidth, window.innerWidth]')
         c.ok(sw_en2[0] <= sw_en2[1], '데스크톱 1280 EN Step2 가로 스크롤 없음')
         page.screenshot(path=str(SHOT_DIR / 'wise-desktop-step2-en.png'))
-        back(page)
         choose_lang(page, 'ja')
         wait_lang(page, 'ja')
         sw_ja = page.evaluate('[document.documentElement.scrollWidth, window.innerWidth]')
         c.ok(sw_ja[0] <= sw_ja[1], f'데스크톱 1280 JA 가로 스크롤 없음 ({sw_ja[0]} ≤ {sw_ja[1]})')
         page.screenshot(path=str(SHOT_DIR / 'wise-desktop-step1-ja.png'))
-        back(page) if step(page) == 'result' else None
         choose_lang(page, 'ko')
         wait_lang(page, 'ko')
         c.eq(errs, [], '데스크톱 레이아웃 콘솔 오류 0')
@@ -2127,7 +2155,7 @@ def _upgrade_case(browser, c: Checks, old_cache: str):
         page.wait_for_timeout(1500)
         c.eq(len(loads), settled, f'{old_cache}: 새로고침 반복 없음')
         c.ok(settled <= 3, f'{old_cache}: 진입+다시 열기 {settled}회 이내(3)')
-        c.eq(_cache_keys(page), sorted(['other-app-v1', 'pass-calendar-v4-7']),
+        c.eq(_cache_keys(page), sorted(['other-app-v1', 'pass-calendar-v4-8']),
              f'{old_cache}: 구 캐시 삭제 · 다른 앱 캐시 유지')
         loads.clear()
         page.reload()
@@ -2181,7 +2209,7 @@ def t21_sw_upgrade(browser, c: Checks):
         _wait_ver(page, 'new')
         _build_site(site, 'next')
         sw = site / 'sw.js'
-        sw.write_text(sw.read_text(encoding='utf-8').replace("'pass-calendar-v4-7'", "'pass-calendar-v4-7-next'"),
+        sw.write_text(sw.read_text(encoding='utf-8').replace("'pass-calendar-v4-8'", "'pass-calendar-v4-8-next'"),
                       encoding='utf-8')
         loads.clear()
         page.evaluate('navigator.serviceWorker.getRegistration().then((r) => r.update())')
@@ -2189,7 +2217,7 @@ def t21_sw_upgrade(browser, c: Checks):
         page.wait_for_timeout(2000)
         c.eq(len(loads), 1, '자동 새로고침 정확히 1회')
         c.eq(page.evaluate("sessionStorage.getItem('pc.swReloaded')"), '1', '세션 가드 기록')
-        c.eq(_cache_keys(page), ['pass-calendar-v4-7-next'], '이전 v4 캐시 삭제')
+        c.eq(_cache_keys(page), ['pass-calendar-v4-8-next'], '이전 v4 캐시 삭제')
     finally:
         safe_close(ctx)
         srv.shutdown()
@@ -2272,7 +2300,7 @@ def t23_breakeven_reasons(browser, c: Checks):
             c.eq(data.get('details.breakevenSchedule'), sched, f'{lang} breakevenSchedule 값')
             c.ok('details.breakevenImpossible' not in data, f'{lang} 이전 키 없음')
         c.not_contains('breakevenImpossible', (SITE_DIR / 'app.js').read_text(encoding='utf-8'), 'app.js 이전 키 참조 없음')
-        c.contains("const CACHE_NAME = 'pass-calendar-v4-7'", (SITE_DIR / 'sw.js').read_text(encoding='utf-8'), 'sw.js 캐시명')
+        c.contains("const CACHE_NAME = 'pass-calendar-v4-8'", (SITE_DIR / 'sw.js').read_text(encoding='utf-8'), 'sw.js 캐시명')
         c.eq(errs, [], '손익분기 이유 테스트 콘솔 오류 0')
     finally:
         safe_close(ctx)
@@ -2368,7 +2396,7 @@ TESTS = [
     ('08 KO→EN→JA 언어·통화 전환 · 자동 감지 · 금지 문구 비노출', t08_i18n_language_currency),
     ('09 종목별 프리셋 5종 (이름·가격·횟수만 채움)', t09_presets),
     ('10 Step2 자세히 보기: 면책 2줄 · 개인정보처리방침/이용약관/문의 다이얼로그', t10_footer_and_dialogs),
-    ('11 PWA(매니페스트·아이콘·서비스 워커 캐시 v4-7·폰트) · 메타 · _headers · README', t11_pwa_static),
+    ('11 PWA(매니페스트·아이콘·서비스 워커 캐시 v4-8·폰트) · 메타 · _headers · README', t11_pwa_static),
     ('12 build_i18n.py 정적 다국어 페이지 생성(선택 기능)', t12_build_i18n_script),
     ('13 390×844 모바일 / 1280×800 데스크톱 Step1·Step2 레이아웃 · 가로 스크롤 0 · ₩ 글리프 · 콘솔 오류 0 · 스크린샷', t13_layout_screenshots),
     ('14 2스텝 전환 — 확인 → Step2 표시 → ← 다시 입력 → Step1 복귀·값 유지·재확인 갱신', t14_two_step_transition),
@@ -2378,7 +2406,7 @@ TESTS = [
     ('18 모바일 뒤로가기(2 / 2 → 1 / 2) · 앞으로가기 · ← 다시 입력 동선', t18_mobile_back_history),
     ('19 본전 불가 · 기한 내 못 씀 문구 KO/EN/JA', t19_wording),
     ('20 기본 예시 기간 90일 · 프리셋 기간 유지 · 저장값 우선', t20_default_period),
-    ('21 서비스 워커 교체 — v3·v2 캐시 → v4-7, 자동 새로고침 1회, 첫 방문 무새로고침, 오프라인', t21_sw_upgrade),
+    ('21 서비스 워커 교체 — v3·v2 캐시 → v4-8, 자동 새로고침 1회, 첫 방문 무새로고침, 오프라인', t21_sw_upgrade),
     ('22 대표 주소(CF Pages) 메타 · robots/sitemap · 푸터 허브 링크 KO/EN/JA · 리다이렉트 환경 오프라인', t22_canonical_and_hub),
     ('23 손익분기 실패 이유 — 횟수권 한도 vs 일정 · 경계·만료·윤년·동률 · KO/EN/JA', t23_breakeven_reasons),
     ('24 /ko/ /en/ /ja/ 정적 언어 페이지 · 무료 승자 손익분기 · 표시 단위 미만 동률 · 404.html', t24_lang_pages_free_tie_404),

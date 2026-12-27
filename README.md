@@ -73,13 +73,14 @@ PT·필라테스·수영·과외·공방 등 **모든 횟수권**을 달력에 �
 | `ko/index.html`, `en/index.html`, `ja/index.html` | 언어별 정적 페이지 (`build_i18n.py --out .` 로 생성해 커밋). 각자 자기 주소가 canonical, 서로 hreflang, 원본 HTML의 lang·title·description·og:locale·og:url이 해당 언어 |
 | `404.html` | 없는 주소용 안내 페이지 (`noindex`, KO/EN/JA 페이지 링크) |
 | `index.html` | 단일 정적 페이지 (Step 1 입력·Step 2 결과·`자세히 보기`·법적 고지 다이얼로그, SEO·hreflang·OG·PWA 메타) |
-| `styles.css` | Wise 스타일(애시드 그린·딥포레스트 잉크·연민트). 모바일 우선 390×844 한 화면, 760px↑ 애시드 그린 캔버스 + 중앙 440px 앱 프레임 |
+| `styles.css` | Wise 스타일(애시드 그린·딥포레스트 잉크·연민트). 모바일 우선 390×844 한 화면, 760px↑ 애시드 그린 캔버스 + 중앙 440px 앱 프레임. 1024px↑(PC)는 풀폭 sticky 상단 바 + 왼쪽 입력 / 오른쪽 `sticky` 결과 패널 2단 |
+| `layout.js` | PC(≥1024px) 전용 보조 스크립트 — 입력이 바뀔 때마다 `window.PassCalc.desktopLive()`로 오른쪽 결과 패널을 실시간 갱신, 모바일 폭으로 돌아가면 `restoreStep()`으로 2스텝 상태 복원 |
 | `app.js` | 상태·날짜 계산(UTC 달력 날짜 기준) · 2스텝 전환 · 렌더링 · i18n · 달력 · URL/localStorage · 테스트용 `window.PassCalc` |
 | `i18n/ko.json`, `i18n/en.json`, `i18n/ja.json` | UI 문구·프리셋 이름·법적 고지 (키 동일, EN만 단수형 `*One` 키 3개 추가) |
 | `fonts/` | `fonts.css`(@font-face) · `PretendardVariable.woff2` · `Inter-{500,600,700,800}-latin(-ext).woff2` (로컬 폰트, 오프라인 캐시 포함). `₩`는 Inter latin-ext 글리프 사용. 라이선스: `LICENSE-Pretendard.txt`, `LICENSE-Inter.txt` (SIL Open Font License 1.1) |
 | `build_i18n.py` | (선택) 정적 `/ko/`, `/en/`, `/ja/` 색인 페이지 생성 스크립트 |
 | `manifest.json` | PWA 매니페스트 (`theme_color: #9FE870`, `background_color: #F5F8F0`, 상대경로 `start_url: "./"`, `scope: "./"`, `display: "standalone"`) |
-| `sw.js` | 서비스 워커 — 앱 셸·폰트·i18n·아이콘 사전 캐시(`pass-calendar-v4-7`), 내비게이션 네트워크 우선 + 캐시 폴백 |
+| `sw.js` | 서비스 워커 — 앱 셸·폰트·i18n·아이콘 사전 캐시(`pass-calendar-v4-8`), 내비게이션 네트워크 우선 + 캐시 폴백 |
 | `icons/` | 애시드 그린·포레스트 잉크 아이콘: `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, `apple-touch-icon.png`(180×180), `favicon.svg` |
 | `_headers` | Cloudflare Pages 응답 헤더 (GitHub Pages에서는 `_` 시작 파일이 서빙되지 않아 무시됨) |
 | `_redirects` | Cloudflare Pages 리디렉트 — GSC 인증 `.html` 주소만 `.txt`로 200 프록시 (308 회피) |
@@ -144,7 +145,7 @@ python3 build_i18n.py --out .
 - 배포 원본은 **`gh-pages` 브랜치**이며 `main`과 항상 같은 내용을 유지합니다.
 - `main`과 `gh-pages`가 같은 커밋을 가리키면 `https://supanu-a.github.io/pass-calendar/` 가 그대로 서빙됩니다.
 - 수정 후: 사이트 루트 파일을 커밋 → `main` 푸시 → 같은 커밋을 `gh-pages`에도 푸시.
-- `sw.js`의 `CACHE_NAME`을 올리면 재방문자 캐시가 갱신됩니다 (현재 `pass-calendar-v4-7`). 새 서비스 워커가 적용되면 `app.js`가 세션당 1회 새로고침하고, 이 기능이 없던 v1~v3 캐시에서 넘어온 창은 `sw.js`가 한 번 다시 엽니다. 삭제 대상은 `pass-calendar-` 접두사 캐시뿐입니다.
+- `sw.js`의 `CACHE_NAME`을 올리면 재방문자 캐시가 갱신됩니다 (현재 `pass-calendar-v4-8`). 새 서비스 워커가 적용되면 `app.js`가 세션당 1회 새로고침하고, 이 기능이 없던 v1~v3 캐시에서 넘어온 창은 `sw.js`가 한 번 다시 엽니다. 삭제 대상은 `pass-calendar-` 접두사 캐시뿐입니다.
 
 ## 알려진 한계
 

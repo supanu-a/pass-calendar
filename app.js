@@ -1293,6 +1293,20 @@
     applyPreset: applyPreset,
     switchLang: switchLang,
     switchCurrency: switchCurrency,
+    // 데스크톱(>=1024px) 2단 실시간 브리지(layout.js)가 호출 — 입력과 결과를 함께 보여 주고 다시 그린다.
+    desktopLive: function () {
+      const needShow = el.step1.hidden || el.step2.hidden;
+      if (el.step1.hidden) el.step1.hidden = false;
+      if (el.step2.hidden) el.step2.hidden = false;
+      if (needShow) renderAll();
+      return true;
+    },
+    // 데스크톱에서 다시 모바일(<1024px) 폭으로 돌아갈 때 기존 2스텝 화면 상태 복원
+    restoreStep: function () {
+      const isResult = state.step === 'result';
+      el.step1.hidden = isResult;
+      el.step2.hidden = !isResult;
+    },
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
