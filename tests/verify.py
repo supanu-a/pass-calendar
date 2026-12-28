@@ -1259,8 +1259,14 @@ def t11_pwa_static(browser, c: Checks):
     try:
         c.eq(page.locator('link[rel="manifest"]').get_attribute('href'), './manifest.json', 'HTML manifest 링크')
         c.eq(page.locator('link[rel="apple-touch-icon"]').get_attribute('href'), './icons/apple-touch-icon.png', 'HTML apple-touch-icon 링크')
-        sw_info = page.evaluate("""() => navigator.serviceWorker.ready.then((reg) => ({
-            scope: reg.scope, active: !!(reg.active && reg.active.state === 'activated')
+        sw_info = page.evaluate("""() => navigator.serviceWorker.ready.then((reg) => new Promise((resolve) => {
+            const done = () => resolve({
+                scope: reg.scope, active: !!(reg.active && reg.active.state === 'activated')
+            });
+            if (reg.active && reg.active.state === 'activated') return done();
+            const w = reg.installing || reg.waiting || reg.active;
+            if (w) w.addEventListener('statechange', () => { if (w.state === 'activated') done(); });
+            setTimeout(done, 4000);
         }))""")
         c.eq(sw_info['scope'], BASE, '서비스 워커 scope = 사이트 루트')
         c.ok(sw_info['active'], '서비스 워커 activated')
