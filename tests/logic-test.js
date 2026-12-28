@@ -144,8 +144,8 @@ const OG = { ko: 'ko_KR', en: 'en_US', ja: 'ja_JP' };
 const sm = read('sitemap.xml');
 const SEO_SUBPAGES = ['pt', 'pilates', 'swim', 'break-even', 'expiry', 'refund', 'faq'];
 eq((sm.match(/<loc>([^<]+)<\/loc>/g) || []).map((x) => x.replace(/<\/?loc>/g, '')),
-  [PUBLIC, PUBLIC + 'ko/', PUBLIC + 'en/', PUBLIC + 'ja/'].concat(SEO_SUBPAGES.map((s) => PUBLIC + s + '/')),
-  'sitemap URL 11개');
+  [PUBLIC, PUBLIC + 'ko/', PUBLIC + 'en/', PUBLIC + 'ja/'].concat(SEO_SUBPAGES.map((s) => PUBLIC + s + '/')).concat([PUBLIC + 'privacy.html']),
+  'sitemap URL 12개');
 eq((sm.match(/<xhtml:link /g) || []).length, 16, 'sitemap 앞 4 URL 에 hreflang 4개(서브페이지는 없음)');
 const nf = read('404.html');
 eq(nf.includes('name="robots" content="noindex"'), true, '404.html noindex');

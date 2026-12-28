@@ -2016,8 +2016,8 @@ def t22_canonical_and_hub(browser, c: Checks):
         ns = {'s': 'http://www.sitemaps.org/schemas/sitemap/0.9', 'x': 'http://www.w3.org/1999/xhtml'}
         c.eq([e.text for e in root.findall('s:url/s:loc', ns)],
              [PUBLIC_BASE, PUBLIC_BASE + 'ko/', PUBLIC_BASE + 'en/', PUBLIC_BASE + 'ja/']
-             + [PUBLIC_BASE + s + '/' for s in SEO_SUBPAGES], 'sitemap URL 11개')
-        c.eq([e.text for e in root.findall('s:url/s:lastmod', ns)], ['2026-12-24'] * 4 + ['2026-12-25'] * 7,
+             + [PUBLIC_BASE + s + '/' for s in SEO_SUBPAGES] + [PUBLIC_BASE + 'privacy.html'], 'sitemap URL 12개')
+        c.eq([e.text for e in root.findall('s:url/s:lastmod', ns)], ['2026-12-24'] * 4 + ['2026-12-25'] * 7 + ['2026-12-28'],
              'sitemap lastmod')
         for u in root.findall('s:url', ns)[:4]:
             c.eq({e.get('hreflang'): e.get('href') for e in u.findall('x:link', ns)}, alts,
