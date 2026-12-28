@@ -15,14 +15,14 @@
   <meta property="og:title" content="Pass A vs B — Real Cost per Visit &amp; Calendar Comparison">
   <meta property="og:description" content="Compare two session passes against your calendar. See how many sessions you can actually use, what each visit really costs, and which pass is cheaper.">
   <meta property="og:url" content="https://pass-calendar.pages.dev/en/">
-  <meta name="twitter:card" content="summary">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Pass A vs B — Real Cost per Visit &amp; Calendar Comparison">
   <meta name="twitter:description" content="Compare two session passes against your calendar. See how many sessions you can actually use, what each visit really costs, and which pass is cheaper.">
   <link rel="canonical" href="https://pass-calendar.pages.dev/en/">
   <meta property="og:image" content="https://pass-calendar.pages.dev/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <link rel="privacy-policy" href="https://pass-calendar.pages.dev/privacy.html">
+  <link rel="privacy-policy" href="https://pass-calendar.pages.dev/privacy">
   <link rel="alternate" hreflang="ko" href="https://pass-calendar.pages.dev/ko/">
   <link rel="alternate" hreflang="en" href="https://pass-calendar.pages.dev/en/">
   <link rel="alternate" hreflang="ja" href="https://pass-calendar.pages.dev/ja/">
@@ -223,12 +223,12 @@
                 </div>
               </article>
             </section>
-            <div class="clear-row">
-              <button type="button" class="clear-btn" id="clearInputsBtn" data-i18n="action.clearInputs">Clear inputs</button>
-            </div>
           </div>
 
           <div class="foot foot-cta">
+            <div class="clear-row">
+              <button type="button" class="clear-btn" id="clearInputsBtn" data-i18n="action.clearInputs">Clear inputs</button>
+            </div>
             <button type="button" class="cta" id="confirmBtn" data-i18n="action.confirm">See result</button>
           </div>
         </section>
@@ -300,7 +300,7 @@
 
                 <div class="detail-sec detail-legal">
                   <p class="disclaimer" data-i18n="footer.disclaimer1">For reference only. Refund, make-up, and hold rights follow each provider's contract.</p>
-                  <p class="disclaimer" data-i18n="footer.disclaimer2">Unofficial independent tool · Nothing you enter is sent to a server.</p>
+                  <p class="disclaimer" data-i18n="footer.disclaimer2">Unofficial independent tool · No server of ours stores what you enter.</p>
                   <nav class="legal-links" aria-label="Legal" data-i18n-aria-label="footer.legalAria">
                     <button type="button" data-dialog="dlgPrivacy" data-i18n="footer.privacy">Privacy</button>
                     <span aria-hidden="true">·</span>
@@ -309,6 +309,17 @@
                     <button type="button" data-dialog="dlgContact" data-i18n="footer.contact">Contact</button>
                   </nav>
                   <a class="hub-link" href="https://tools-123.pages.dev" target="_blank" rel="noopener noreferrer" data-i18n="footer.hub">More tools</a>
+                  <p class="guide-label" id="guidesLabel" data-i18n="footer.guides">Pass guides (in Korean)</p>
+                  <nav class="guide-links" aria-labelledby="guidesLabel">
+                    <a href="../pt/" hreflang="ko" data-i18n="footer.guidePt">PT 10-session pass</a>
+                    <a href="../pilates/" hreflang="ko" data-i18n="footer.guidePilates">Pilates passes</a>
+                    <a href="../swim/" hreflang="ko" data-i18n="footer.guideSwim">Swimming passes</a>
+                    <a href="../break-even/" hreflang="ko" data-i18n="footer.guideBreakEven">How break-even works</a>
+                    <a href="../expiry/" hreflang="ko" data-i18n="footer.guideExpiry">Expiry &amp; excluded days</a>
+                    <a href="../refund/" hreflang="ko" data-i18n="footer.guideRefund">Refund rules (Korea)</a>
+                    <a href="../faq/" hreflang="ko" data-i18n="footer.guideFaq">FAQ</a>
+                    <a href="../privacy" data-i18n="footer.privacyPage">Full privacy policy</a>
+                  </nav>
                 </div>
               </div>
             </details>
@@ -319,12 +330,17 @@
           </div>
         </section>
       </main>
+
+      <div class="toast" id="clearToast" role="status" aria-live="polite" hidden>
+        <span class="toast-text" data-i18n="action.clearedToast">Inputs cleared</span>
+        <button type="button" class="toast-undo" id="clearUndoBtn" data-i18n="action.undo">Undo</button>
+      </div>
     </div>
   </div>
 
   <dialog class="dialog" id="dlgPrivacy" aria-labelledby="dlgPrivacyTitle">
     <h2 class="dialog-title" id="dlgPrivacyTitle">Privacy policy</h2>
-    <div class="dialog-body"><p>Every calculation runs inside your browser. Dates, prices, and counts you enter are not sent to or stored on a server.</p><p>Language and currency settings and your last inputs (dates, weekdays, counts, prices, expiry and excluded days) stay in this browser's local storage only, so they can be restored on your next visit. You can erase the saved inputs anytime with the “Clear inputs” button. A shared link (URL) carries the conditions you entered so others can open the same comparison.</p><p>There are no ads at present. If ads are shown, third-party ad providers may use cookies.</p></div>
+    <div class="dialog-body"><p>Every calculation runs inside your browser, and no server of ours stores what you enter.</p><p>There is no sign-up or login, and there are no contact-only fields such as email or phone number. In the A/B pass name fields, write only the pass or product name. Do not enter your real name, contact details, health information or other sensitive information.</p><p>Language and currency settings and your last inputs (dates, weekdays, counts, prices, expiry and excluded days) stay in this browser's local storage only, so they can be restored on your next visit. You can erase the saved inputs anytime with the “Clear inputs” button; if you tap it by mistake, a brief “Undo” message lets you restore them (the undo copy stays in page memory only for a few seconds).</p><p>The page address (URL) also carries the conditions and pass names you entered, so when you reload, open a shared link or move to another page on this site, that address may reach the hosting provider. When you move between pages on this site, the browser may also send that address as a same-origin Referer. Clearing or undoing inputs does not erase browser history you already visited, links you already shared, or the hosting provider's access logs.</p><p>There are no ads at present. If ads are shown, third-party ad providers may use cookies.</p></div>
     <div class="dialog-actions"><button type="button" class="dialog-close" data-close data-i18n="dialog.close">Close</button></div>
   </dialog>
   <dialog class="dialog" id="dlgTerms" aria-labelledby="dlgTermsTitle">

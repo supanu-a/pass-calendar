@@ -15,14 +15,14 @@
   <meta property="og:title" content="回数券 A vs B — 実際の1回あたり料金・カレンダー比較">
   <meta property="og:description" content="パーソナルトレーニング・ピラティス・水泳・個別指導・クラフトの回数券をカレンダーに当てはめ、実際に使える回数と実質1回あたりの料金を比較します。">
   <meta property="og:url" content="https://pass-calendar.pages.dev/ja/">
-  <meta name="twitter:card" content="summary">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="回数券 A vs B — 実際の1回あたり料金・カレンダー比較">
   <meta name="twitter:description" content="パーソナルトレーニング・ピラティス・水泳・個別指導・クラフトの回数券をカレンダーに当てはめ、実際に使える回数と実質1回あたりの料金を比較します。">
   <link rel="canonical" href="https://pass-calendar.pages.dev/ja/">
   <meta property="og:image" content="https://pass-calendar.pages.dev/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <link rel="privacy-policy" href="https://pass-calendar.pages.dev/privacy.html">
+  <link rel="privacy-policy" href="https://pass-calendar.pages.dev/privacy">
   <link rel="alternate" hreflang="ko" href="https://pass-calendar.pages.dev/ko/">
   <link rel="alternate" hreflang="en" href="https://pass-calendar.pages.dev/en/">
   <link rel="alternate" hreflang="ja" href="https://pass-calendar.pages.dev/ja/">
@@ -223,12 +223,12 @@
                 </div>
               </article>
             </section>
-            <div class="clear-row">
-              <button type="button" class="clear-btn" id="clearInputsBtn" data-i18n="action.clearInputs">入力値を消去</button>
-            </div>
           </div>
 
           <div class="foot foot-cta">
+            <div class="clear-row">
+              <button type="button" class="clear-btn" id="clearInputsBtn" data-i18n="action.clearInputs">入力値を消去</button>
+            </div>
             <button type="button" class="cta" id="confirmBtn" data-i18n="action.confirm">確認</button>
           </div>
         </section>
@@ -300,7 +300,7 @@
 
                 <div class="detail-sec detail-legal">
                   <p class="disclaimer" data-i18n="footer.disclaimer1">あくまで参考計算です。返金・振替・ホールドの権利は各事業者の規約に従います。</p>
-                  <p class="disclaimer" data-i18n="footer.disclaimer2">非公式の独立ツール · 入力内容はサーバーに送信されません。</p>
+                  <p class="disclaimer" data-i18n="footer.disclaimer2">非公式の独立ツール · 入力内容を保存する独自のサーバーはありません。</p>
                   <nav class="legal-links" aria-label="法的情報" data-i18n-aria-label="footer.legalAria">
                     <button type="button" data-dialog="dlgPrivacy" data-i18n="footer.privacy">プライバシーポリシー</button>
                     <span aria-hidden="true">·</span>
@@ -309,6 +309,17 @@
                     <button type="button" data-dialog="dlgContact" data-i18n="footer.contact">お問い合わせ</button>
                   </nav>
                   <a class="hub-link" href="https://tools-123.pages.dev" target="_blank" rel="noopener noreferrer" data-i18n="footer.hub">他の計算ツール</a>
+                  <p class="guide-label" id="guidesLabel" data-i18n="footer.guides">回数券ガイド（韓国語）</p>
+                  <nav class="guide-links" aria-labelledby="guidesLabel">
+                    <a href="../pt/" hreflang="ko" data-i18n="footer.guidePt">PT 10回券</a>
+                    <a href="../pilates/" hreflang="ko" data-i18n="footer.guidePilates">ピラティス回数券</a>
+                    <a href="../swim/" hreflang="ko" data-i18n="footer.guideSwim">水泳回数券</a>
+                    <a href="../break-even/" hreflang="ko" data-i18n="footer.guideBreakEven">損益分岐の計算方法</a>
+                    <a href="../expiry/" hreflang="ko" data-i18n="footer.guideExpiry">有効期限・除外日</a>
+                    <a href="../refund/" hreflang="ko" data-i18n="footer.guideRefund">返金の基準（韓国）</a>
+                    <a href="../faq/" hreflang="ko" data-i18n="footer.guideFaq">よくある質問</a>
+                    <a href="../privacy" data-i18n="footer.privacyPage">プライバシーポリシー全文</a>
+                  </nav>
                 </div>
               </div>
             </details>
@@ -319,12 +330,17 @@
           </div>
         </section>
       </main>
+
+      <div class="toast" id="clearToast" role="status" aria-live="polite" hidden>
+        <span class="toast-text" data-i18n="action.clearedToast">入力を消去しました</span>
+        <button type="button" class="toast-undo" id="clearUndoBtn" data-i18n="action.undo">元に戻す</button>
+      </div>
     </div>
   </div>
 
   <dialog class="dialog" id="dlgPrivacy" aria-labelledby="dlgPrivacyTitle">
     <h2 class="dialog-title" id="dlgPrivacyTitle">プライバシーポリシー</h2>
-    <div class="dialog-body"><p>計算はすべてブラウザ内で行われ、入力した日付・料金・回数がサーバーに送信・保存されることはありません。</p><p>言語・通貨の設定と最後の入力値（期間・曜日・回数・料金・有効期限・除外日）は、次回の訪問時に復元するため、このブラウザの保存領域（localStorage）にのみ残ります。「入力値を消去」ボタンで、保存された入力値をいつでも消せます。共有用のリンク（URL）には入力した条件が含まれます。</p><p>現在、広告は掲載していません。広告が掲載される場合、第三者の広告事業者が Cookie を使用することがあります。</p></div>
+    <div class="dialog-body"><p>計算はすべてブラウザ内で行われ、入力内容を保存する独自のサーバーはありません。</p><p>会員登録・ログインはなく、メールアドレス・電話番号などの連絡先専用の入力欄もありません。A/Bの回数券名の欄には商品名だけを入力してください。本名・連絡先・健康情報などの機密情報は入力しないでください。</p><p>言語・通貨の設定と最後の入力値（期間・曜日・回数・料金・有効期限・除外日）は、次回の訪問時に復元するため、このブラウザの保存領域（localStorage）にのみ残ります。「入力値を消去」ボタンで保存された入力値をいつでも消せます。誤って押した場合は、しばらく表示される「元に戻す」で復元できます（元に戻すための値は画面のメモリに一時的に残るだけです）。</p><p>入力した条件と回数券名はページのアドレス（URL）にも含まれるため、再読み込みしたり、共有リンクを開いたり、このサイトの別のページへ移動したりすると、そのアドレスがホスティング事業者に送られることがあります。同じサイト内で別のページへ移動するとき、ブラウザが同一オリジンの Referer としてそのアドレスを送ることがあります。入力値を消去・復元しても、すでに訪れたブラウザの履歴、他の人に送ったリンク、ホスティング事業者のアクセス記録は消えません。</p><p>現在、広告は掲載していません。広告が掲載される場合、第三者の広告事業者が Cookie を使用することがあります。</p></div>
     <div class="dialog-actions"><button type="button" class="dialog-close" data-close data-i18n="dialog.close">閉じる</button></div>
   </dialog>
   <dialog class="dialog" id="dlgTerms" aria-labelledby="dlgTermsTitle">

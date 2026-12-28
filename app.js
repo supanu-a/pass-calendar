@@ -455,6 +455,8 @@
 
     el.confirmBtn = $('#confirmBtn');
     el.clearInputsBtn = $('#clearInputsBtn');
+    el.clearToast = $('#clearToast');
+    el.clearUndoBtn = $('#clearUndoBtn');
     el.backBtn = $('#backBtn');
 
     el.cardA = $('#cardA'); el.cardB = $('#cardB');
@@ -883,6 +885,51 @@
     renderAll();
   }
 
+  // '입력값 지우기' 되돌리기 — 오탭 대비: 방금 지운 입력값을 잠시 보관했다가 토스트의 '되돌리기'로 복원한다.
+  // 보관한 값은 화면 메모리에만 있고(새 저장 키 없음), 토스트가 사라지거나 입력을 바꾸면 바로 버린다.
+  const CLEAR_UNDO_MS = 7000;
+  let clearUndo = null;
+
+  function hideClearToast() {
+    if (clearUndo && clearUndo.timer) clearTimeout(clearUndo.timer);
+    clearUndo = null;
+    if (el.clearToast) el.clearToast.hidden = true;
+  }
+
+  function snapshotBeforeClear() {
+    let savedRaw = null;
+    try { savedRaw = localStorage.getItem(INPUTS_KEY); } catch (e) { /* storage blocked */ }
+    return {
+      savedRaw: savedRaw,
+      start: state.start,
+      end: state.end,
+      weekdays: state.weekdays.slice(),
+      cap: state.cap,
+      excluded: Array.from(state.excluded),
+      passes: { A: Object.assign({}, state.passes.A), B: Object.assign({}, state.passes.B) },
+      presetKey: state.presetKey,
+      dirty: state.dirty,
+    };
+  }
+
+  function restoreBeforeClear(snap) {
+    try {
+      if (snap.savedRaw === null) localStorage.removeItem(INPUTS_KEY);
+      else localStorage.setItem(INPUTS_KEY, snap.savedRaw);
+    } catch (e) { /* storage blocked */ }
+    state.start = snap.start;
+    state.end = snap.end;
+    state.weekdays = snap.weekdays.slice();
+    state.cap = snap.cap;
+    state.excluded = new Set(snap.excluded);
+    state.passes = { A: Object.assign({}, snap.passes.A), B: Object.assign({}, snap.passes.B) };
+    state.presetKey = snap.presetKey;
+    state.dirty = snap.dirty;
+    viewYM = ymOfISO(state.start);
+    syncInputs();
+    renderAll();
+  }
+
   // ------------------------------------------------------------------ steps & menu
   function setStep(step, opts) {
     const o = opts || {};
@@ -1149,12 +1196,36 @@
 
     if (el.clearInputsBtn) {
       el.clearInputsBtn.addEventListener('click', function () {
+        const snap = snapshotBeforeClear();
         clearInputs();
+        if (el.clearToast) {
+          if (clearUndo && clearUndo.timer) clearTimeout(clearUndo.timer);
+          clearUndo = { snap: snap, timer: 0 };
+          el.clearToast.hidden = false;
+          clearUndo.timer = setTimeout(hideClearToast, CLEAR_UNDO_MS);
+        }
         el.clearInputsBtn.textContent = t('action.cleared');
         setTimeout(function () { el.clearInputsBtn.textContent = t('action.clearInputs'); }, 2000);
       });
     }
+    if (el.clearUndoBtn) {
+      el.clearUndoBtn.addEventListener('click', function () {
+        if (!clearUndo) return;
+        const snap = clearUndo.snap;
+        hideClearToast();
+        restoreBeforeClear(snap);
+        if (el.clearInputsBtn) {
+          el.clearInputsBtn.textContent = t('action.clearInputs');
+          try { el.clearInputsBtn.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+        }
+      });
+    }
+    if (el.step1) {
+      // 지운 뒤 입력을 다시 건드리면 방금 지운 값을 되돌릴 수 없게 토스트를 거둔다.
+      el.step1.addEventListener('input', function () { if (clearUndo) hideClearToast(); });
+    }
     el.confirmBtn.addEventListener('click', function () {
+      hideClearToast();
       setStep('result');
       try { el.resultBig.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
     });

@@ -5,11 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>개인정보처리방침 · 횟수권 A vs B</title>
   <meta name="description" content="횟수권 A vs B가 브라우저에 저장하는 값과 외부로 보내는 요청을 설명합니다.">
-  <link rel="canonical" href="https://pass-calendar.pages.dev/privacy.html">
+  <link rel="canonical" href="https://pass-calendar.pages.dev/privacy">
   <meta property="og:type" content="website">
   <meta property="og:title" content="개인정보처리방침 · 횟수권 A vs B">
   <meta property="og:description" content="횟수권 A vs B가 브라우저에 저장하는 값과 외부로 보내는 요청을 설명합니다.">
-  <meta property="og:url" content="https://pass-calendar.pages.dev/privacy.html">
+  <meta property="og:url" content="https://pass-calendar.pages.dev/privacy">
+  <meta property="og:image" content="https://pass-calendar.pages.dev/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <style>
     html, body { margin: 0; background: #E2F6D5; color: #163300; font-family: system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
     main { max-width: 680px; margin: 0 auto; padding: 40px 20px 64px; line-height: 1.65; overflow-wrap: anywhere; }
@@ -24,16 +27,17 @@
 <body>
   <main>
   <h1>개인정보처리방침</h1>
-  <p class="meta">횟수권 A vs B · 시행일 2026-12-24</p>
+  <p class="meta">횟수권 A vs B · 시행일 2026-12-28</p>
   <h2>수집하지 않는 정보</h2>
-    <p>회원가입·로그인이 없고, 이름·이메일·전화번호 같은 연락처를 입력받지 않습니다.</p>
-    <p>입력한 값은 서버로 보내지 않습니다. 계산과 화면 표시는 모두 이용자의 브라우저 안에서 이루어집니다.</p>
+    <p>회원가입·로그인이 없고, 이메일·전화번호 같은 연락처 전용 입력란은 없습니다. 다만 A/B 횟수권 이름 칸에는 상품명만 적어 주세요. 실명·연락처·건강 정보 같은 민감정보는 적지 마세요. 입력한 이름도 주소(URL)에 함께 들어갑니다.</p>
+    <p>계산은 브라우저 안에서만 하며 입력값을 따로 저장하는 서버는 없습니다. 다만 조건과 횟수권 이름이 주소(URL)에 들어가므로, 새로고침하거나 조건 링크를 열거나 이 사이트의 다른 페이지로 이동하면 그 주소가 호스팅 사업자에게 전달될 수 있습니다.</p>
   <h2>브라우저에만 남는 값</h2>
-    <p>언어(passcalc.lang)·통화(passcalc.currency) 설정과 마지막 입력값(passcalc.inputs: 기간·요일·횟수·가격·만료일·제외일)을 브라우저의 localStorage에 저장해 다음 방문 때 복원합니다. 이 값은 서버로 보내지 않습니다. 첫 화면의 ‘입력값 지우기’ 버튼으로 저장된 입력값을 언제든 지울 수 있습니다(언어·통화 설정은 그대로 남습니다).</p>
+    <p>언어(passcalc.lang)·통화(passcalc.currency) 설정과 마지막 입력값(passcalc.inputs: 기간·요일·횟수·가격·만료일·제외일)을 브라우저의 localStorage에 저장해 다음 방문 때 복원합니다. 이 저장소의 내용이 통째로 서버에 보내지는 일은 없습니다. 첫 화면의 ‘입력값 지우기’ 버튼으로 저장된 입력값을 언제든 지울 수 있습니다(언어·통화 설정은 그대로 남습니다). 잘못 눌렀을 때는 잠시 표시되는 ‘되돌리기’로 되돌릴 수 있고, 되돌리기용 값은 화면 메모리에만 잠깐 머뭅니다.</p>
     <p>새 버전이 적용될 때 화면을 한 번만 새로고침하기 위해 sessionStorage에 표시값을 남기며, 탭을 닫으면 지워집니다.</p>
     <p>앱처럼 빠르게 열리도록 서비스 워커가 화면 파일·글꼴·아이콘을 브라우저 캐시에 저장합니다.</p>
   <h2>주소(URL)에 담기는 값</h2>
-    <p>조건 링크(주소)에는 공유를 위해 입력한 조건값이 들어갑니다. 이 주소를 다른 사람에게 보내면 그 조건이 함께 전달됩니다.</p>
+    <p>계산기에서 값을 입력하면 그 조건값과 A/B 횟수권 이름(an·bn)이 주소(URL)에도 들어갑니다. 이 주소를 다른 사람에게 보내면 그 조건이 함께 전달되고, 주소를 열 때 호스팅 사업자(Cloudflare·GitHub)의 접속 기록에 남을 수 있습니다. 같은 사이트 안에서 다른 페이지로 이동할 때는 브라우저가 같은 출처 Referer로 그 주소를 함께 보낼 수 있습니다.</p>
+    <p>‘입력값 지우기’나 ‘되돌리기’를 해도 이미 방문한 브라우저 방문 기록, 다른 사람에게 보낸 링크, 호스팅 사업자의 접속 기록은 지워지지 않습니다. 민감한 내용은 처음부터 이름 칸이나 조건 링크에 적지 마세요.</p>
   <h2>외부로 보내는 요청</h2>
     <p>글꼴과 화면 파일은 모두 이 사이트에서 받아 오며, 방문 통계(분석) 도구는 사용하지 않습니다.</p>
   <h2>호스팅</h2>
@@ -48,24 +52,24 @@
   <section lang="en">
   <h2>Privacy policy (English)</h2>
   <ul>
-    <li>No sign-up or login. Calculations run only in your browser; what you enter is not sent to a server.</li>
-    <li>Language, currency and your last inputs (passcalc.lang, passcalc.currency, passcalc.inputs) are kept in your browser&#x27;s localStorage only. You can erase the saved inputs anytime with the “Clear inputs” button on the first screen. A service worker caches the app files.</li>
-    <li>A condition link (address) contains the conditions you entered so you can share them.</li>
+    <li>No sign-up or login, and no contact-only fields such as email or phone number. In the A/B pass name fields, write only the product name — never a real name, contact details or health information. Calculations run only in your browser, and no server of ours stores what you enter.</li>
+    <li>Language, currency and your last inputs (passcalc.lang, passcalc.currency, passcalc.inputs) are kept in your browser&#x27;s localStorage only. You can erase the saved inputs anytime with the “Clear inputs” button on the first screen; a brief “Undo” message can restore them (the undo copy stays in page memory only). A service worker caches the app files.</li>
+    <li>The page address (URL) contains the conditions and pass names (an, bn) you entered. When you reload, open a condition link or move to another page on this site, that address may reach the hosting provider, and the browser may also send it as a same-origin Referer. Clearing inputs does not erase browser history you already visited, links you already shared, or hosting access logs. Do not put sensitive information in a name field or a condition link.</li>
     <li>No analytics and no ads at present. The site is served by Cloudflare Pages and GitHub Pages, which may process technical data such as IP addresses.</li>
     <li>You can delete stored values by clearing this site&#x27;s data in your browser settings.</li>
   </ul>
-  <p>Contact: <a href="https://github.com/supanu-a/pass-calendar/issues" rel="noopener noreferrer">GitHub Issues</a> · Effective 2026-12-24</p>
+  <p>Contact: <a href="https://github.com/supanu-a/pass-calendar/issues" rel="noopener noreferrer">GitHub Issues</a> · Effective 2026-12-28</p>
   </section>
   <section lang="ja">
   <h2>プライバシーポリシー(日本語)</h2>
   <ul>
-    <li>会員登録・ログインはありません。計算はブラウザ内だけで行い、入力内容をサーバーへ送りません。</li>
-    <li>言語・通貨・最後の入力値(passcalc.lang、passcalc.currency、passcalc.inputs)はブラウザのlocalStorageだけに保存します。最初の画面の「入力値を消去」ボタンで、保存された入力値をいつでも消せます。サービスワーカーがアプリのファイルをキャッシュします。</li>
-    <li>条件リンク(アドレス)には共有のために入力した条件が含まれます。</li>
+    <li>会員登録・ログインはなく、メールアドレス・電話番号などの連絡先専用の入力欄もありません。A/Bの回数券名の欄には商品名だけを入力し、本名・連絡先・健康情報などの機密情報は入力しないでください。計算はブラウザ内だけで行い、入力内容を保存する独自のサーバーはありません。</li>
+    <li>言語・通貨・最後の入力値(passcalc.lang、passcalc.currency、passcalc.inputs)はブラウザのlocalStorageだけに保存します。最初の画面の「入力値を消去」ボタンで、保存された入力値をいつでも消せます。誤って押した場合は、しばらく表示される「元に戻す」で復元できます（元に戻すための値は画面のメモリに一時的に残るだけです）。サービスワーカーがアプリのファイルをキャッシュします。</li>
+    <li>ページのアドレス(URL)には入力した条件と回数券名(an、bn)が含まれます。再読み込みしたり、条件リンクを開いたり、このサイトの別のページへ移動したりすると、そのアドレスがホスティング事業者に送られることがあり、同一オリジンの Referer として送られることもあります。入力値を消去しても、すでに訪れたブラウザの履歴、他の人に送ったリンク、ホスティング事業者のアクセス記録は消えません。機密情報は名前欄や条件リンクに書かないでください。</li>
     <li>現在、アクセス解析と広告はありません。サイトはCloudflare PagesとGitHub Pagesで配信され、IPアドレスなどの技術情報が処理される場合があります。</li>
     <li>ブラウザ設定でこのサイトのデータを削除すると、保存された値を消せます。</li>
   </ul>
-  <p>お問い合わせ: <a href="https://github.com/supanu-a/pass-calendar/issues" rel="noopener noreferrer">GitHub Issues</a> · 施行日 2026-12-24</p>
+  <p>お問い合わせ: <a href="https://github.com/supanu-a/pass-calendar/issues" rel="noopener noreferrer">GitHub Issues</a> · 施行日 2026-12-28</p>
   </section>
   <a class="home" href="https://pass-calendar.pages.dev/">← 횟수권 A vs B로 돌아가기</a>
   </main>

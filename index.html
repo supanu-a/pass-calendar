@@ -15,14 +15,14 @@
   <meta property="og:title" content="횟수권 A vs B — 실제 회당가·달력 비교기">
   <meta property="og:description" content="PT·필라테스·수영·과외·공방 횟수권을 달력에 대고 실제 사용 가능 횟수와 진짜 회당가를 비교합니다.">
   <meta property="og:url" content="https://pass-calendar.pages.dev/">
-  <meta name="twitter:card" content="summary">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="횟수권 A vs B — 실제 회당가·달력 비교기">
   <meta name="twitter:description" content="횟수권을 달력에 대고 실제 사용 가능 횟수와 진짜 회당가를 비교합니다.">
   <link rel="canonical" href="https://pass-calendar.pages.dev/">
   <meta property="og:image" content="https://pass-calendar.pages.dev/og-image.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <link rel="privacy-policy" href="https://pass-calendar.pages.dev/privacy.html">
+  <link rel="privacy-policy" href="https://pass-calendar.pages.dev/privacy">
   <link rel="alternate" hreflang="ko" href="https://pass-calendar.pages.dev/ko/">
   <link rel="alternate" hreflang="en" href="https://pass-calendar.pages.dev/en/">
   <link rel="alternate" hreflang="ja" href="https://pass-calendar.pages.dev/ja/">
@@ -223,12 +223,12 @@
                 </div>
               </article>
             </section>
-            <div class="clear-row">
-              <button type="button" class="clear-btn" id="clearInputsBtn" data-i18n="action.clearInputs">입력값 지우기</button>
-            </div>
           </div>
 
           <div class="foot foot-cta">
+            <div class="clear-row">
+              <button type="button" class="clear-btn" id="clearInputsBtn" data-i18n="action.clearInputs">입력값 지우기</button>
+            </div>
             <button type="button" class="cta" id="confirmBtn" data-i18n="action.confirm">확인</button>
           </div>
         </section>
@@ -300,7 +300,7 @@
 
                 <div class="detail-sec detail-legal">
                   <p class="disclaimer" data-i18n="footer.disclaimer1">단순 참고용 계산입니다. 환불·보강·홀딩 권리는 각 업체 계약서를 기준으로 합니다.</p>
-                  <p class="disclaimer" data-i18n="footer.disclaimer2">비공식 독립 도구 · 입력값은 서버로 전송되지 않습니다.</p>
+                  <p class="disclaimer" data-i18n="footer.disclaimer2">비공식 독립 도구 · 입력값을 따로 저장하는 서버는 없습니다.</p>
                   <nav class="legal-links" aria-label="법적 고지" data-i18n-aria-label="footer.legalAria">
                     <button type="button" data-dialog="dlgPrivacy" data-i18n="footer.privacy">개인정보처리방침</button>
                     <span aria-hidden="true">·</span>
@@ -309,6 +309,17 @@
                     <button type="button" data-dialog="dlgContact" data-i18n="footer.contact">문의</button>
                   </nav>
                   <a class="hub-link" href="https://tools-123.pages.dev" target="_blank" rel="noopener noreferrer" data-i18n="footer.hub">다른 계산기 보기</a>
+                  <p class="guide-label" id="guidesLabel" data-i18n="footer.guides">횟수권 가이드</p>
+                  <nav class="guide-links" aria-labelledby="guidesLabel">
+                    <a href="./pt/" hreflang="ko" data-i18n="footer.guidePt">PT 10회권</a>
+                    <a href="./pilates/" hreflang="ko" data-i18n="footer.guidePilates">필라테스 횟수권</a>
+                    <a href="./swim/" hreflang="ko" data-i18n="footer.guideSwim">수영 횟수권</a>
+                    <a href="./break-even/" hreflang="ko" data-i18n="footer.guideBreakEven">손익분기 계산법</a>
+                    <a href="./expiry/" hreflang="ko" data-i18n="footer.guideExpiry">유효기간·제외일</a>
+                    <a href="./refund/" hreflang="ko" data-i18n="footer.guideRefund">환불 기준</a>
+                    <a href="./faq/" hreflang="ko" data-i18n="footer.guideFaq">자주 묻는 질문</a>
+                    <a href="./privacy" data-i18n="footer.privacyPage">개인정보처리방침 전문</a>
+                  </nav>
                 </div>
               </div>
             </details>
@@ -319,6 +330,11 @@
           </div>
         </section>
       </main>
+
+      <div class="toast" id="clearToast" role="status" aria-live="polite" hidden>
+        <span class="toast-text" data-i18n="action.clearedToast">입력값을 지웠어요</span>
+        <button type="button" class="toast-undo" id="clearUndoBtn" data-i18n="action.undo">되돌리기</button>
+      </div>
     </div>
   </div>
 
