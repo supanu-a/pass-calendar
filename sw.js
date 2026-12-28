@@ -3,7 +3,7 @@
    - Page navigations: network-first so a fresh deploy is picked up immediately.
    - Only same-origin GET requests are handled. */
 const CACHE_PREFIX = 'pass-calendar-';
-const CACHE_NAME = 'pass-calendar-v4-8';
+const CACHE_NAME = 'pass-calendar-v4-9';
 // 이 캐시를 쓰던 배포의 app.js에는 controllerchange 새로고침이 없으므로 SW가 창을 한 번 다시 연다.
 const LANG_PAGES = ['ko', 'en', 'ja'];
 const NO_RELOAD_CACHES = ['pass-calendar-v1', 'pass-calendar-v2-wise', 'pass-calendar-v3-patch'];
@@ -18,14 +18,8 @@ const SHELL = [
   './layout.js',
   './fonts/fonts.css',
   './fonts/PretendardVariable.woff2',
-  './fonts/Inter-500-latin.woff2',
-  './fonts/Inter-500-latin-ext.woff2',
-  './fonts/Inter-600-latin.woff2',
-  './fonts/Inter-600-latin-ext.woff2',
-  './fonts/Inter-700-latin.woff2',
-  './fonts/Inter-700-latin-ext.woff2',
-  './fonts/Inter-800-latin.woff2',
-  './fonts/Inter-800-latin-ext.woff2',
+  './fonts/Inter-latin.woff2',
+  './fonts/Inter-latin-ext.woff2',
   './i18n/ko.json',
   './i18n/en.json',
   './i18n/ja.json',
@@ -42,7 +36,8 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       // cache: 'reload' — 브라우저 HTTP 캐시에 남은 옛 파일을 셸에 담지 않는다.
-      .then((cache) => cache.addAll(SHELL.map((url) => new Request(url, { cache: 'reload' }))))
+      // 글꼴 파일은 내용이 바뀌지 않으므로 화면이 방금 받은 것을 다시 쓴다(첫 방문 이중 다운로드 방지).
+      .then((cache) => cache.addAll(SHELL.map((url) => new Request(url, { cache: url.endsWith('.woff2') ? 'default' : 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });

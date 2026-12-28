@@ -38,3 +38,13 @@
 
 /i18n/*
   Cache-Control: public, max-age=3600
+
+# 글꼴 파일만 길게 캐시한다(fonts.css는 제외). 글꼴을 바꾸면 파일 이름도 바꾼다.
+/fonts/PretendardVariable.woff2
+  Cache-Control: public, max-age=604800
+
+/fonts/Inter-latin.woff2
+  Cache-Control: public, max-age=604800
+
+/fonts/Inter-latin-ext.woff2
+  Cache-Control: public, max-age=604800

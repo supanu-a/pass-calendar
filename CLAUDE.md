@@ -7,7 +7,7 @@
 ## 배포 순서
 1. 변경 → 로컬 확인: `python3 -m http.server 8000` → `/`, `/en/`, `/ja/`, 없는 주소(404)
 2. `index.html`이나 `i18n/*.json`을 바꿨으면 `python3 build_i18n.py --out .`으로 언어 페이지를 다시 만들어 함께 커밋
-3. 앱 셸을 바꿨으면 `sw.js`의 `CACHE_NAME`을 올린다(현재 `pass-calendar-v4-8`)
+3. 앱 셸을 바꿨으면 `sw.js`의 `CACHE_NAME`을 올린다(현재 `pass-calendar-v4-9`)
 4. `docs/decisions.md` 버전 이력 한 줄 추가 → 커밋
 5. `bash ops/deploy.sh` (verify 통과 → `main` push → 같은 커밋을 `gh-pages`에 push)
 6. 1~2분 뒤 `bash ops/verify_live.sh`
@@ -35,10 +35,11 @@
 | `ops/predeploy.json` | 대표 주소, 공개 주소, 아직 없는 항목을 '경고'로만 둘 목록(`optional`) |
 | `ops/browser_ok.py` | Playwright·Chromium을 띄울 수 있는지 확인(없으면 브라우저 테스트 건너뜀) |
 | `ops/check_i18n.sh` | 언어 페이지 재생성 누락 검사 |
-`optional`에서 항목을 빼면 그때부터 그 항목 실패가 배포를 막는다. 2026-12-24부터 `optional`은 비어 있었고, 2026-12-25 SEO Phase 2 서브페이지 7장(공유 이미지 없는 `summary` 카드)을 넣으면서 `og:image`만 경고로 되돌렸다. 첫 페이지 `og:image`는 `tests/verify.py` 22에서 확인한다.
+`optional`에서 항목을 빼면 그때부터 그 항목 실패가 배포를 막는다. 2026-12-28부터 서브페이지 7장과 `privacy.html`에도 `og:image`가 있어 `optional`은 비어 있다(모든 항목 필수).
 
 ## 법적·공유 페이지 (2026-12-24 추가)
-- `privacy.html`: 코드에서 확인한 저장값·외부 요청만 적은 개인정보처리방침. **브라우저 저장 키, 외부 요청(분석·글꼴·API), 광고를 추가·변경하면 이 파일을 같은 커밋에서 고치고 시행일을 바꾼다.** 문의처는 GitHub Issues.
+- `privacy.html`: 코드에서 확인한 저장값·외부 요청만 적은 개인정보처리방침. **브라우저 저장 키, 외부 요청(분석·글꼴·API), 광고를 추가·변경하면 이 파일을 같은 커밋에서 고치고 시행일을 바꾼다.** 문의처는 GitHub Issues. 공개 주소는 확장자 없는 `/privacy`(Pages가 `/privacy.html`을 308로 옮김) — canonical·sitemap·링크는 `/privacy`로 쓴다. 입력 조건이 URL에 들어가므로 "서버로 전송되지 않습니다"라고 쓰지 않는다.
+- `_redirects`: `CLAUDE.md`·`README.md`·`build_i18n.py`·`docs/`·`ops/`·`tests/`는 첫 페이지로 302. 루트에 내부 문서를 새로 두면 여기에도 추가한다.
 - `404.html`: 없는 주소 안내(`noindex`, 대표 주소로 가는 절대 링크).
 - `og-image.png`(1200×630): 공유 미리보기 이미지. 언어 페이지에도 `build_i18n.py`가 그대로 복사한다.
 - `google958add09e59c6094.html` · `.txt` · `_redirects`: Google Search Console 소유권 인증(계정 단위 같은 파일). `.html` 주소가 200으로 바로 열려야 하므로 지우지 않는다.

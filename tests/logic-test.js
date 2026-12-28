@@ -144,9 +144,39 @@ const OG = { ko: 'ko_KR', en: 'en_US', ja: 'ja_JP' };
 const sm = read('sitemap.xml');
 const SEO_SUBPAGES = ['pt', 'pilates', 'swim', 'break-even', 'expiry', 'refund', 'faq'];
 eq((sm.match(/<loc>([^<]+)<\/loc>/g) || []).map((x) => x.replace(/<\/?loc>/g, '')),
-  [PUBLIC, PUBLIC + 'ko/', PUBLIC + 'en/', PUBLIC + 'ja/'].concat(SEO_SUBPAGES.map((s) => PUBLIC + s + '/')).concat([PUBLIC + 'privacy.html']),
+  [PUBLIC, PUBLIC + 'ko/', PUBLIC + 'en/', PUBLIC + 'ja/'].concat(SEO_SUBPAGES.map((s) => PUBLIC + s + '/')).concat([PUBLIC + 'privacy']),
   'sitemap URL 12개');
 eq((sm.match(/<xhtml:link /g) || []).length, 16, 'sitemap 앞 4 URL 에 hreflang 4개(서브페이지는 없음)');
+// ---- 개인정보 페이지·서브페이지·공개 범위
+const pv = read('privacy.html');
+eq((pv.match(/rel="canonical" href="([^"]+)"/) || [])[1], PUBLIC + 'privacy', 'privacy canonical = 확장자 없는 주소');
+eq((pv.match(/property="og:url" content="([^"]+)"/) || [])[1], PUBLIC + 'privacy', 'privacy og:url');
+eq((root.match(/rel="privacy-policy" href="([^"]+)"/) || [])[1], PUBLIC + 'privacy', '루트 privacy-policy');
+SEO_SUBPAGES.concat(['privacy']).forEach((s) => {
+  const href = s === 'privacy' ? 'privacy' : s + '/';
+  eq(root.includes(`<a href="./${href}"`), true, `루트 → ./${href} 링크`);
+  ['ko', 'en', 'ja'].forEach((l) => eq(read(l + '/index.html').includes(`<a href="../${href}"`), true, `/${l}/ → ../${href} 링크`));
+});
+['index.html', 'privacy.html'].concat(SEO_SUBPAGES.map((s) => s + '/index.html')).forEach((f) => {
+  const h = read(f);
+  eq(h.includes(`property="og:image" content="${PUBLIC}og-image.png"`), true, `${f} og:image`);
+  eq(/서버로 (전송되지|보내지) 않/.test(h), false, `${f} '서버로 전송되지 않음' 단정 문구 없음`);
+});
+SEO_SUBPAGES.forEach((s) => {
+  const h = read(s + '/index.html');
+  eq(h.includes('href="/privacy"'), true, `/${s}/ 개인정보 링크`);
+  // 화면 FAQ 와 JSON-LD FAQ 가 같은지
+  const ld = [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].flatMap((m) => JSON.parse(m[1]));
+  const faq = ld.flatMap((o) => o['@graph'] || [o]).filter((o) => o['@type'] === 'FAQPage')
+    .flatMap((o) => o.mainEntity.map((q) => [q.name, q.acceptedAnswer.text]));
+  const qa = [...h.matchAll(/<div class="qa"><h3>([\s\S]*?)<\/h3><p>([\s\S]*?)<\/p><\/div>/g)]
+    .map((m) => [m[1], m[2]].map((v) => v.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&(#x27|#39);/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&')));
+  eq(qa.length > 0, true, `/${s}/ 화면 FAQ 있음`);
+  eq(faq, qa, `/${s}/ FAQ 화면 = JSON-LD`);
+});
+const redirects = read('_redirects').split('\n');
+['/CLAUDE.md', '/README.md', '/build_i18n.py', '/docs/*', '/ops/*', '/tests/*']
+  .forEach((p) => eq(redirects.includes(`${p} / 302`), true, `_redirects 내부 파일 ${p}`));
 const nf = read('404.html');
 eq(nf.includes('name="robots" content="noindex"'), true, '404.html noindex');
 ['ko', 'en', 'ja'].forEach((l) => eq(nf.includes(`href="${PUBLIC}${l}/"`), true, `404.html → /${l}/`));

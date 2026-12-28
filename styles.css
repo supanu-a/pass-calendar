@@ -7,9 +7,9 @@
   --acid: #9FE870;
   --acid-hover: #93DF62;
   --ink: #163300;
-  --ink-2: #5E7A4E;
-  --ink-3: #7C9370;
-  --ink-4: #8AA07E;
+  --ink-2: #4F6841;
+  --ink-3: #587047;
+  --ink-4: #5A7349;
   --muted: #C0CEB6;
   --line: #E6ECE0;
   --mint: #E2F6D5;
@@ -952,6 +952,14 @@ button { -webkit-tap-highlight-color: transparent; }
   text-decoration: underline; text-underline-offset: 3px;
 }
 .hub-link:hover { color: var(--ink); }
+.guide-label { margin-top: 8px; color: var(--ink-2); font-size: 11px; font-weight: 700; }
+.guide-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px; }
+.guide-links a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px;
+  color: var(--ink-2); font-size: 12px; font-weight: 600;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.guide-links a:hover { color: var(--ink); }
 .clear-row { display: flex; justify-content: center; margin-top: 6px; }
 .clear-btn {
   min-height: 44px; padding: 0 16px; border: 0; background: none; cursor: pointer;
@@ -988,6 +996,14 @@ button { -webkit-tap-highlight-color: transparent; }
   cursor: pointer;
 }
 .dialog-close:hover { background: #234A04; }
+
+/* ---------- Phones: 입력값 지우기 + 확인을 한 줄에 (390×844 한 화면 유지) ---------- */
+@media (max-width: 759px) {
+  .foot-cta { display: flex; align-items: center; gap: 6px; }
+  .foot-cta .clear-row { flex: none; margin-top: 0; }
+  .foot-cta .clear-btn { padding: 0 8px; white-space: nowrap; }
+  .foot-cta .cta { flex: 1 1 auto; width: auto; min-width: 0; }
+}
 
 /* ---------- Small phones ---------- */
 @media (max-width: 360px) {
