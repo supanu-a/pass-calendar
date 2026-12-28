@@ -174,14 +174,57 @@ SEO_SUBPAGES.forEach((s) => {
   eq(qa.length > 0, true, `/${s}/ 화면 FAQ 있음`);
   eq(faq, qa, `/${s}/ FAQ 화면 = JSON-LD`);
 });
+// ---- 공개 산출물 allowlist — 내부 문서·스크립트는 배포 산출물에 넣지 않는다
+const allow = read('ops/publish_allowlist.txt').split('\n').map((l) => l.trim())
+  .filter((l) => l && !l.startsWith('#'));
+['CLAUDE.md', 'README.md', 'build_i18n.py', 'docs', 'ops', 'tests'].forEach((p) => eq(
+  allow.some((a) => a === p || a === p + '/' || a.startsWith(p + '/')), false, `allowlist 에 내부 경로 없음: ${p}`));
+['index.html', '404.html', 'privacy.html', 'sw.js', 'app.js', 'layout.js', 'styles.css', 'manifest.json',
+ 'robots.txt', 'sitemap.xml', '_headers', '_redirects', 'og-image.png', 'ko/index.html', 'en/index.html',
+ 'ja/index.html', 'expiry/index.html', 'i18n/', 'icons/', 'fonts/']
+  .forEach((p) => eq(allow.includes(p), true, `allowlist 에 공개 파일 ${p}`));
 const redirects = read('_redirects').split('\n');
-['/CLAUDE.md', '/README.md', '/build_i18n.py', '/docs/*', '/ops/*', '/tests/*']
-  .forEach((p) => eq(redirects.includes(`${p} / 302`), true, `_redirects 내부 파일 ${p}`));
+const redirectRules = redirects.filter((l) => l.trim() && !l.trim().startsWith('#'));
+eq(redirectRules.some((l) => /CLAUDE|README|build_i18n|docs\/|ops\/|tests\//.test(l)), false,
+  '_redirects 에 내부 문서 규칙 없음 (allowlist 로 산출물에서 제외)');
+eq(redirectRules.includes('/google958add09e59c6094.html /google958add09e59c6094.txt 200'), true, '_redirects GSC 200 프록시');
+{
+  // staging 결과: 내부 문서·스크립트가 없고 공개 파일이 있어야 한다.
+  const os = require('os');
+  const { execFileSync } = require('child_process');
+  const tmpDist = fs.mkdtempSync(path.join(os.tmpdir(), 'passcal-dist-'));
+  try {
+    execFileSync(sysPython(), [path.join(ROOT, 'ops', 'stage_dist.py'), tmpDist], { stdio: 'pipe' });
+    const walk = (d, base = '') => fs.readdirSync(d, { withFileTypes: true })
+      .flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name), base + e.name + '/') : [base + e.name]);
+    const files = walk(tmpDist).sort();
+    ['CLAUDE.md', 'README.md', 'build_i18n.py', 'docs/decisions.md', 'ops/deploy.sh', 'ops/stage_dist.py',
+     'tests/verify.py', 'tests/logic-test.js'].forEach((p) => eq(files.includes(p), false, `staging 에 없음: ${p}`));
+    eq(files.some((f) => /\.(md|py|sh)$/.test(f)), false, 'staging 에 문서·스크립트 없음');
+    ['index.html', '404.html', 'privacy.html', 'sw.js', 'app.js', 'layout.js', 'styles.css', 'manifest.json',
+     'robots.txt', 'sitemap.xml', '_headers', '_redirects', 'og-image.png', 'ko/index.html', 'en/index.html',
+     'ja/index.html', 'pt/index.html', 'expiry/index.html', 'faq/index.html', 'i18n/ko.json', 'i18n/en.json',
+     'i18n/ja.json', 'icons/favicon.svg', 'icons/icon-512.png', 'fonts/fonts.css', 'fonts/PretendardVariable.woff2',
+     'google958add09e59c6094.html', 'google958add09e59c6094.txt', 'fonts/LICENSE-Inter.txt']
+      .forEach((p) => eq(files.includes(p), true, `staging 에 있음: ${p}`));
+    eq(files.includes('sw.js') && read('sw.js') === fs.readFileSync(path.join(tmpDist, 'sw.js'), 'utf8'), true,
+      'staging sw.js = 원본');
+  } finally {
+    fs.rmSync(tmpDist, { recursive: true, force: true });
+  }
+}
 const nf = read('404.html');
 eq(nf.includes('name="robots" content="noindex"'), true, '404.html noindex');
 ['ko', 'en', 'ja'].forEach((l) => eq(nf.includes(`href="${PUBLIC}${l}/"`), true, `404.html → /${l}/`));
+function sysPython() {
+  for (const c of ['python3', 'python']) {
+    try { require('child_process').execFileSync(c, ['--version'], { stdio: 'pipe' }); return c; } catch (e) { /* next */ }
+  }
+  throw new Error('python3 없음 — staging 검사를 실행할 수 없습니다');
+}
 const sw = read('sw.js');
 ['./ko/', './en/', './ja/'].forEach((p) => eq(sw.includes(`'${p}'`), true, `sw.js 사전 캐시 ${p}`));
+eq(sw.includes("const CACHE_NAME = 'pass-calendar-v4-9-1'"), true, 'sw.js CACHE_NAME v4-9-1');
 const keys = ['ko', 'en', 'ja'].map((l) => Object.keys(JSON.parse(read('i18n/' + l + '.json'))).filter((k) => !k.endsWith('One')).sort());
 eq(keys[1], keys[0], 'en 키 = ko 키 (단수형 제외)');
 eq(keys[2], keys[0], 'ja 키 = ko 키');

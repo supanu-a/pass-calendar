@@ -1169,6 +1169,11 @@ def t10_footer_and_dialogs(browser, c: Checks):
             if dlg_id == 'dlgPrivacy':
                 c.ok(any('저장하는 서버는 없습니다' in p for p in paras), '개인정보처리방침: 저장 서버 없음 안내')
                 c.ok(any('주소(URL)' in p and '호스팅 사업자' in p for p in paras), '개인정보처리방침: 주소에 담긴 조건 전달 안내')
+                c.ok(any('연락처 전용 입력란' in p and '상품명만' in p and '민감정보' in p for p in paras),
+                     '개인정보처리방침: 연락처 전용 입력란 없음 · 상품명만 · 민감정보 금지')
+                c.ok(any('Referer' in p and '방문 기록' in p and '지워지지 않습니다' in p for p in paras),
+                     '개인정보처리방침: URL·Referer·방문 기록은 지워지지 않음 경고')
+                c.ok(any('되돌리기' in p and '메모리' in p for p in paras), '개인정보처리방침: 되돌리기는 화면 메모리에만')
             if dlg_id == 'dlgContact':
                 href = page.locator(f'#{dlg_id} .dialog-body a').get_attribute('href')
                 c.eq(href, 'https://github.com/supanu-a/pass-calendar/issues', '문의 다이얼로그 GitHub Issues 링크')
@@ -1192,15 +1197,24 @@ def t10_footer_and_dialogs(browser, c: Checks):
         page.locator('[data-dialog="dlgPrivacy"]').click()
         page.wait_for_timeout(60)
         c.eq(txt(page, '#dlgPrivacy .dialog-title'), 'Privacy policy', 'EN 개인정보 제목')
-        c.ok(any('browser' in p for p in page.locator('#dlgPrivacy .dialog-body p').all_inner_texts()), 'EN 개인정보 본문')
+        en_paras = page.locator('#dlgPrivacy .dialog-body p').all_inner_texts()
+        c.ok(any('contact-only' in p and 'sensitive' in p for p in en_paras), 'EN 개인정보: 연락처 전용 입력란·민감정보 금지')
+        c.ok(any('Referer' in p and 'history' in p and 'access logs' in p for p in en_paras), 'EN 개인정보: Referer·기록 경고')
         page.locator('#dlgPrivacy [data-close]').click()
         c.eq(errs, [], '푸터·다이얼로그 테스트 콘솔 오류 0')
     finally:
         safe_close(ctx)
 
+    # privacy.html 전문에도 같은 내용이 있어야 한다.
+    pv = (SITE_DIR / 'privacy.html').read_text(encoding='utf-8')
+    for kw in ('연락처 전용 입력란', '상품명만', '민감정보', 'an·bn', 'Referer', '방문 기록', '지워지지 않습니다', '되돌리기'):
+        c.contains(kw, pv, f'privacy.html: {kw}')
+    for kw in ('contact-only', 'referer', 'Undo'):
+        c.ok(kw.lower() in pv.lower(), f'privacy.html EN/JA: {kw}')
+
 
 def t11_pwa_static(browser, c: Checks):
-    """PWA(매니페스트·아이콘·서비스 워커 캐시 v4-9·폰트) · hreflang/canonical/OG 메타 · _headers · README."""
+    """PWA(매니페스트·아이콘·서비스 워커 캐시 v4-9-1·폰트) · hreflang/canonical/OG 메타 · _headers · README."""
     # --- manifest & icons over HTTP
     status, raw, _ = http_get(BASE + 'manifest.json')
     c.eq(status, 200, 'manifest.json HTTP 200')
@@ -1238,7 +1252,7 @@ def t11_pwa_static(browser, c: Checks):
         ok_font = data.count(b'@font-face') == 3 if rel.endswith('.css') else data[:4] == b'wOF2' and len(data) > 1000
         c.ok(st == 200 and ok_font, f'{rel} HTTP {st} ({len(data)} bytes)')
     sw_txt = (SITE_DIR / 'sw.js').read_text(encoding='utf-8')
-    c.contains("pass-calendar-v4-9", sw_txt, 'sw.js CACHE_NAME pass-calendar-v4-9')
+    c.contains("pass-calendar-v4-9-1", sw_txt, 'sw.js CACHE_NAME pass-calendar-v4-9-1')
 
     # --- 서비스 워커가 실제 등록되고 앱 셸(폰트 포함)을 사전 캐시하는지 (SW 허용 컨텍스트)
     ctx, page, errs = open_page(browser, block_sw=False)
@@ -1252,11 +1266,11 @@ def t11_pwa_static(browser, c: Checks):
         c.ok(sw_info['active'], '서비스 워커 activated')
         cache_info = page.evaluate("""async () => {
             const keys = await caches.keys();
-            const c = await caches.open('pass-calendar-v4-9');
+            const c = await caches.open('pass-calendar-v4-9-1');
             const reqs = await c.keys();
             return { keys, paths: reqs.map((r) => new URL(r.url).pathname).sort() };
         }""")
-        c.ok('pass-calendar-v4-9' in cache_info['keys'], '캐시 pass-calendar-v4-9 생성')
+        c.ok('pass-calendar-v4-9-1' in cache_info['keys'], '캐시 pass-calendar-v4-9-1 생성')
         for need in ['/index.html', '/styles.css', '/app.js', '/i18n/ko.json', '/i18n/en.json', '/i18n/ja.json',
                      '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png',
                      '/fonts/fonts.css', '/fonts/PretendardVariable.woff2', '/fonts/Inter-latin.woff2',
@@ -1289,7 +1303,7 @@ def t11_pwa_static(browser, c: Checks):
         c.contains(head, headers_txt, f'_headers: {head}')
     c.contains('/sw.js', headers_txt, '_headers: sw.js 캐시 제어')
     readme = (SITE_DIR / 'README.md').read_text(encoding='utf-8')
-    for kw in ('Cloudflare Pages', 'Connect to Git', 'Build command 비움', 'Output directory', 'gh-pages'):
+    for kw in ('Cloudflare Pages', 'ops/stage_dist.py', 'Build command', 'Build output directory', 'gh-pages', 'ops/publish_allowlist.txt'):
         c.contains(kw, readme, f'README: {kw}')
     for f in ('index.html', 'styles.css', 'app.js', 'manifest.json', 'sw.js', '_headers', 'build_i18n.py',
               'i18n/ko.json', 'i18n/en.json', 'i18n/ja.json', 'fonts/fonts.css', 'fonts/PretendardVariable.woff2'):
@@ -2034,6 +2048,12 @@ def t22_canonical_and_hub(browser, c: Checks):
         c.eq(g.text(), GSC_BODY, 'GSC 인증 파일 본문')
         red = (SITE_DIR / '_redirects').read_text(encoding='utf-8')
         c.contains(f'/{GSC_FILE} /google958add09e59c6094.txt 200', red, '_redirects: GSC 인증 파일 200 프록시')
+        for internal in ('/CLAUDE.md', '/README.md', '/build_i18n.py', '/docs/*', '/ops/*', '/tests/*'):
+            c.not_contains(internal, red, f'_redirects: 내부 문서 규칙 없음({internal}) — allowlist 산출물 제외')
+        allow_txt = (SITE_DIR / 'ops' / 'publish_allowlist.txt').read_text(encoding='utf-8')
+        for internal in ('CLAUDE.md', 'README.md', 'build_i18n.py', 'docs/', 'ops/', 'tests/'):
+            c.ok(all(not ln.strip().startswith(internal) for ln in allow_txt.splitlines()),
+                 f'publish_allowlist: 내부 경로 없음({internal})')
         c.eq(attr(page, 'meta[property="og:image"]', 'content'), PUBLIC_BASE + 'og-image.png', 'og:image')
         for s in SEO_SUBPAGES:
             r = page.request.get(BASE + f'{s}/')
@@ -2169,7 +2189,7 @@ def _upgrade_case(browser, c: Checks, old_cache: str):
         page.wait_for_timeout(1500)
         c.eq(len(loads), settled, f'{old_cache}: 새로고침 반복 없음')
         c.ok(settled <= 3, f'{old_cache}: 진입+다시 열기 {settled}회 이내(3)')
-        c.eq(_cache_keys(page), sorted(['other-app-v1', 'pass-calendar-v4-9']),
+        c.eq(_cache_keys(page), sorted(['other-app-v1', 'pass-calendar-v4-9-1']),
              f'{old_cache}: 구 캐시 삭제 · 다른 앱 캐시 유지')
         loads.clear()
         page.reload()
@@ -2223,7 +2243,7 @@ def t21_sw_upgrade(browser, c: Checks):
         _wait_ver(page, 'new')
         _build_site(site, 'next')
         sw = site / 'sw.js'
-        sw.write_text(sw.read_text(encoding='utf-8').replace("'pass-calendar-v4-9'", "'pass-calendar-v4-9-next'"),
+        sw.write_text(sw.read_text(encoding='utf-8').replace("'pass-calendar-v4-9-1'", "'pass-calendar-v4-9-1-next'"),
                       encoding='utf-8')
         loads.clear()
         page.evaluate('navigator.serviceWorker.getRegistration().then((r) => r.update())')
@@ -2231,7 +2251,7 @@ def t21_sw_upgrade(browser, c: Checks):
         page.wait_for_timeout(2000)
         c.eq(len(loads), 1, '자동 새로고침 정확히 1회')
         c.eq(page.evaluate("sessionStorage.getItem('pc.swReloaded')"), '1', '세션 가드 기록')
-        c.eq(_cache_keys(page), ['pass-calendar-v4-9-next'], '이전 v4 캐시 삭제')
+        c.eq(_cache_keys(page), ['pass-calendar-v4-9-1-next'], '이전 v4 캐시 삭제')
     finally:
         safe_close(ctx)
         srv.shutdown()
@@ -2314,7 +2334,7 @@ def t23_breakeven_reasons(browser, c: Checks):
             c.eq(data.get('details.breakevenSchedule'), sched, f'{lang} breakevenSchedule 값')
             c.ok('details.breakevenImpossible' not in data, f'{lang} 이전 키 없음')
         c.not_contains('breakevenImpossible', (SITE_DIR / 'app.js').read_text(encoding='utf-8'), 'app.js 이전 키 참조 없음')
-        c.contains("const CACHE_NAME = 'pass-calendar-v4-9'", (SITE_DIR / 'sw.js').read_text(encoding='utf-8'), 'sw.js 캐시명')
+        c.contains("const CACHE_NAME = 'pass-calendar-v4-9-1'", (SITE_DIR / 'sw.js').read_text(encoding='utf-8'), 'sw.js 캐시명')
         c.eq(errs, [], '손익분기 이유 테스트 콘솔 오류 0')
     finally:
         safe_close(ctx)
@@ -2399,6 +2419,164 @@ def t24_lang_pages_free_tie_404(browser, c: Checks):
         c.contains(f'href="{PUBLIC_BASE}{lang}/"', nf, f'404.html → /{lang}/ 링크')
 
 
+# --------------------------------------------------------------------------- v4.9.1
+def t25_clear_undo_and_narrow(browser, c: Checks):
+    """모바일 '입력값 지우기' 오탭 복구(되돌리기 토스트) · 320px EN/KO/JA 버튼 겹침·잘림 0."""
+    # --- 390×844 KO: 지우기 → 토스트 → 되돌리기 → 값·저장 복원
+    ctx, page, errs = open_page(browser, width=390, height=844, dpr=2, locale='ko-KR', mobile=True)
+    try:
+        set_pass(page, 'A', name='테스트권 A', price=123000, count=8)
+        set_pass(page, 'B', name='테스트권 B', price=99000, count=4)
+        page.wait_for_timeout(80)
+        saved_before = page.evaluate("localStorage.getItem('passcalc.inputs')")
+        c.ok(saved_before is not None and '테스트권 A' in saved_before, '입력 변경 → localStorage 저장')
+        c.ok(not page.locator('#clearToast').is_visible(), '처음에는 되돌리기 토스트 숨김')
+
+        page.locator('#clearInputsBtn').click()
+        page.wait_for_timeout(120)
+        c.eq(page.locator('#nameA').input_value(), '', '지우기: nameA 비움')
+        c.eq(page.locator('#priceA').input_value(), '', '지우기: priceA 비움')
+        c.eq(page.locator('#countB').input_value(), '', '지우기: countB 비움')
+        c.eq(page.evaluate("localStorage.getItem('passcalc.inputs')"), None, '지우기: 저장값 삭제')
+        c.ok(page.locator('#clearToast').is_visible(), '지우기 직후 되돌리기 토스트 표시')
+        c.eq(txt(page, '#clearToast .toast-text'), '입력값을 지웠어요', '토스트 문구 KO')
+        c.eq(txt(page, '#clearUndoBtn'), '되돌리기', '되돌리기 버튼 문구 KO')
+        toast_box = page.locator('#clearToast').bounding_box()
+        c.ok(toast_box is not None and toast_box['x'] >= 0 and toast_box['x'] + toast_box['width'] <= 390,
+             f'390 토스트 뷰포트 안 (x={toast_box and round(toast_box["x"], 1)} w={toast_box and round(toast_box["width"], 1)})')
+        c.ok(page.locator('#clearInputsBtn').bounding_box()['height'] >= 40, '지우기 버튼 터치 높이 40px↑')
+
+        page.locator('#clearUndoBtn').click()
+        page.wait_for_timeout(120)
+        c.eq(page.locator('#nameA').input_value(), '테스트권 A', '되돌리기: nameA 복원')
+        c.eq(page.locator('#priceA').input_value(), '123,000', '되돌리기: priceA 복원')
+        c.eq(page.locator('#countA').input_value(), '8', '되돌리기: countA 복원')
+        c.eq(page.locator('#nameB').input_value(), '테스트권 B', '되돌리기: nameB 복원')
+        c.eq(page.locator('#priceB').input_value(), '99,000', '되돌리기: priceB 복원')
+        c.eq(page.locator('#countB').input_value(), '4', '되돌리기: countB 복원')
+        c.eq(page.evaluate("localStorage.getItem('passcalc.inputs')"), saved_before, '되돌리기: localStorage 원목')
+        c.ok(not page.locator('#clearToast').is_visible(), '되돌리기 후 토스트 숨김')
+
+        # 지운 뒤 입력을 건드리면 토스트를 거둔다(그 뒤 되돌리기 불가)
+        page.locator('#clearInputsBtn').click()
+        page.wait_for_timeout(80)
+        c.ok(page.locator('#clearToast').is_visible(), '두 번째 지우기 → 토스트')
+        page.locator('#nameA').fill('새 입력')
+        page.wait_for_timeout(80)
+        c.ok(not page.locator('#clearToast').is_visible(), '입력을 바꾸면 토스트 숨김')
+        c.eq(page.locator('#nameA').input_value(), '새 입력', '새 입력 유지')
+
+        # 토스트는 7초 뒤 스스로 사라진다
+        page.locator('#countA').fill('9')
+        page.locator('#clearInputsBtn').click()
+        page.wait_for_timeout(120)
+        c.ok(page.locator('#clearToast').is_visible(), '세 번째 지우기 → 토스트')
+        page.wait_for_selector('#clearToast', state='hidden', timeout=9000)
+        c.ok(not page.locator('#clearToast').is_visible(), '토스트 자동 숨김(7초)')
+        c.eq(page.locator('#countA').input_value(), '', '자동 숨김 뒤 입력값은 비어 있음')
+        c.eq(errs, [], '390 되돌리기 테스트 콘솔 오류 0')
+    finally:
+        safe_close(ctx)
+
+    # --- 320px 좁은 화면: EN/KO/JA 모두 지우기·확인 버튼이 겹치거나 잘리지 않는다
+    for lang, undo_text, cleared_text in [('en', 'Undo', 'Inputs cleared'), ('ko', '되돌리기', '입력값을 지웠어요'),
+                                         ('ja', '元に戻す', '入力を消去しました')]:
+        loc = {'ko': 'ko-KR', 'en': 'en-US', 'ja': 'ja-JP'}[lang]
+        ctx, page, errs = open_page(browser, url=BASE + f'?lang={lang}', width=320, height=640, dpr=2, locale=loc, mobile=True)
+        try:
+            m = page.evaluate("""() => {
+                const box = (sel) => { const e = document.querySelector(sel); const r = e.getBoundingClientRect();
+                    return {left: r.left, right: r.right, top: r.top, width: r.width, height: r.height,
+                            sw: e.scrollWidth, cw: e.clientWidth}; };
+                return { iw: window.innerWidth, docSW: document.documentElement.scrollWidth,
+                         clear: box('#clearInputsBtn'), cta: box('#confirmBtn') };
+            }""")
+            c.ok(m['docSW'] <= m['iw'], f'320 {lang}: 가로 스크롤 없음 ({m["docSW"]} ≤ {m["iw"]})')
+            c.ok(m['clear']['left'] >= 0 and m['cta']['right'] <= m['iw'] + 0.5,
+                 f'320 {lang}: 두 버튼이 화면 안 (clear {m["clear"]["left"]:.1f}~{m["clear"]["right"]:.1f}, cta ~{m["cta"]["right"]:.1f})')
+            c.ok(m['clear']['right'] + 1 <= m['cta']['left'],
+                 f'320 {lang}: 지우기·확인 겹침 0 (간격 {m["cta"]["left"] - m["clear"]["right"]:.1f}px)')
+            c.ok(m['clear']['sw'] <= m['clear']['cw'] + 1, f'320 {lang}: 지우기 글자 잘림 없음 ({m["clear"]["sw"]} ≤ {m["clear"]["cw"]})')
+            c.ok(m['cta']['sw'] <= m['cta']['cw'] + 1, f'320 {lang}: 확인 글자 잘림 없음 ({m["cta"]["sw"]} ≤ {m["cta"]["cw"]})')
+            c.ok(m['clear']['height'] >= 40 and m['cta']['height'] >= 48, f'320 {lang}: 버튼 터치 높이 충분')
+
+            # 320에서도 토스트가 화면 밖으로 넘치지 않고 되돌리기가 동작한다
+            page.locator('#clearInputsBtn').click()
+            page.wait_for_timeout(120)
+            t = page.evaluate("""() => { const e = document.querySelector('#clearToast'); const r = e.getBoundingClientRect();
+                const u = document.querySelector('#clearUndoBtn').getBoundingClientRect();
+                return {left: r.left, right: r.right, sw: e.scrollWidth, cw: e.clientWidth, uw: u.width, uh: u.height}; }""")
+            c.ok(t['left'] >= 0 and t['right'] <= m['iw'] + 0.5 and t['sw'] <= t['cw'] + 1,
+                 f'320 {lang}: 토스트 화면 안·잘림 없음 ({t["left"]:.1f}~{t["right"]:.1f}, sw {t["sw"]} cw {t["cw"]})')
+            c.ok(t['uw'] >= 40 and t['uh'] >= 40, f'320 {lang}: 되돌리기 버튼 충분 ({t["uw"]:.1f}×{t["uh"]:.1f})')
+            c.eq(txt(page, '#clearToast .toast-text'), cleared_text, f'320 {lang}: 토스트 문구')
+            c.eq(txt(page, '#clearUndoBtn'), undo_text, f'320 {lang}: 되돌리기 문구')
+            c.eq(errs, [], f'320 {lang}: 콘솔 오류 0')
+        finally:
+            safe_close(ctx)
+
+
+def t26_sw_offline_documents(browser, c: Checks):
+    """서비스 워커 오프라인 폴백 — 앱 셸만 계산기 화면, /expiry/·/privacy.html 등 문서는 오프라인 안내."""
+    srv = _Server(('127.0.0.1', 0), functools.partial(_RedirectIndexHandler, directory=str(SITE_DIR)))
+    url = f'http://127.0.0.1:{srv.server_address[1]}/'
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    ctx = browser.new_context(locale='ko-KR', timezone_id='Asia/Seoul')
+    stopped = False
+    try:
+        page = ctx.new_page()
+        page.goto(url)
+        page.wait_for_function('!!navigator.serviceWorker.controller')
+        page.wait_for_selector('html.ready', timeout=8000)
+        # 온라인에서는 /expiry/ 문서가 정상적으로 열린다
+        resp = page.goto(url + 'expiry/')
+        c.eq(resp.status, 200, '온라인 /expiry/ HTTP 200')
+        c.contains('유효기간', page.content(), '온라인 /expiry/ 문서 내용')
+        page.goto(url)
+        page.wait_for_selector('html.ready', timeout=8000)
+
+        srv.shutdown()
+        srv.server_close()
+        stopped = True
+
+        # 1) 앱 셸 루트는 오프라인에서도 계산기가 열린다
+        page.reload()
+        page.wait_for_selector('html.ready', timeout=8000)
+        c.eq(txt(page, '#stepTag'), '1 / 2', '오프라인 루트: 계산기 앱 열림')
+
+        # 2) 문서 /expiry/ 는 계산기 HTML이 아니라 오프라인 안내(503)
+        resp = page.goto(url + 'expiry/', wait_until='load')
+        c.eq(resp.status if resp else None, 503, '오프라인 /expiry/: HTTP 503 안내')
+        c.contains('오프라인', page.locator('body').inner_text(), '오프라인 /expiry/: 오프라인 안내 문구')
+        c.eq(page.locator('#confirmBtn').count(), 0, '오프라인 /expiry/: 계산기 화면 아님')
+        c.eq(page.locator('#stepTag').count(), 0, '오프라인 /expiry/: 계산기 헤더 없음')
+        c.eq(page.locator('a').first.get_attribute('href'), '/', '오프라인 /expiry/: 앱 홈 링크')
+
+        # 3) 문서 /privacy.html 도 같다
+        resp = page.goto(url + 'privacy.html', wait_until='load')
+        c.eq(resp.status if resp else None, 503, '오프라인 /privacy.html: HTTP 503 안내')
+        c.contains('오프라인', page.locator('body').inner_text(), '오프라인 /privacy.html: 안내 문구')
+        c.eq(page.locator('#stepTag').count(), 0, '오프라인 /privacy.html: 계산기 화면 아님')
+
+        # 4) 캐시된 언어 페이지 /ko/ 는 자기 언어 앱으로 열린다
+        resp = page.goto(url + 'ko/', wait_until='load')
+        c.eq(resp.status if resp else None, 200, '오프라인 /ko/: HTTP 200')
+        page.wait_for_selector('html.ready', timeout=8000)
+        c.eq(page.evaluate('document.documentElement.lang'), 'ko', '오프라인 /ko/: 한국어 앱')
+        c.eq(txt(page, '#stepTag'), '1 / 2', '오프라인 /ko/: 계산기 앱 열림')
+
+        # 5) 오프라인 안내의 홈 링크로 돌아오면 계산기가 열린다
+        page.goto(url + 'faq/', wait_until='load')
+        page.locator('a').first.click()
+        page.wait_for_selector('html.ready', timeout=8000)
+        c.eq(txt(page, '#stepTag'), '1 / 2', '오프라인 안내의 홈 링크 → 계산기')
+    finally:
+        safe_close(ctx)
+        if not stopped:
+            srv.shutdown()
+            srv.server_close()
+
+
 TESTS = [
     ('01 기본 시나리오 — Step1 입력 → 확인 → Step2 결과: 10회 30만 vs 6회 24만 · 가능 6일 → B 승 · 10,000원 절약', t01_default_scenario),
     ('02 가능일 0일 — 모든 날 제외/모든 요일 끔 → 계산 불가 · NaN/Infinity 없음', t02_zero_days),
@@ -2410,7 +2588,7 @@ TESTS = [
     ('08 KO→EN→JA 언어·통화 전환 · 자동 감지 · 금지 문구 비노출', t08_i18n_language_currency),
     ('09 종목별 프리셋 5종 (이름·가격·횟수만 채움)', t09_presets),
     ('10 Step2 자세히 보기: 면책 2줄 · 개인정보처리방침/이용약관/문의 다이얼로그', t10_footer_and_dialogs),
-    ('11 PWA(매니페스트·아이콘·서비스 워커 캐시 v4-9·폰트) · 메타 · _headers · README', t11_pwa_static),
+    ('11 PWA(매니페스트·아이콘·서비스 워커 캐시 v4-9-1·폰트) · 메타 · _headers · README', t11_pwa_static),
     ('12 build_i18n.py 정적 다국어 페이지 생성(선택 기능)', t12_build_i18n_script),
     ('13 390×844 모바일 / 1280×800 데스크톱 Step1·Step2 레이아웃 · 가로 스크롤 0 · ₩ 글리프 · 콘솔 오류 0 · 스크린샷', t13_layout_screenshots),
     ('14 2스텝 전환 — 확인 → Step2 표시 → ← 다시 입력 → Step1 복귀·값 유지·재확인 갱신', t14_two_step_transition),
@@ -2420,10 +2598,12 @@ TESTS = [
     ('18 모바일 뒤로가기(2 / 2 → 1 / 2) · 앞으로가기 · ← 다시 입력 동선', t18_mobile_back_history),
     ('19 본전 불가 · 기한 내 못 씀 문구 KO/EN/JA', t19_wording),
     ('20 기본 예시 기간 90일 · 프리셋 기간 유지 · 저장값 우선', t20_default_period),
-    ('21 서비스 워커 교체 — v3·v2 캐시 → v4-9, 자동 새로고침 1회, 첫 방문 무새로고침, 오프라인', t21_sw_upgrade),
+    ('21 서비스 워커 교체 — v3·v2 캐시 → v4-9-1, 자동 새로고침 1회, 첫 방문 무새로고침, 오프라인', t21_sw_upgrade),
     ('22 대표 주소(CF Pages) 메타 · robots/sitemap · 푸터 허브 링크 KO/EN/JA · 리다이렉트 환경 오프라인', t22_canonical_and_hub),
     ('23 손익분기 실패 이유 — 횟수권 한도 vs 일정 · 경계·만료·윤년·동률 · KO/EN/JA', t23_breakeven_reasons),
     ('24 /ko/ /en/ /ja/ 정적 언어 페이지 · 무료 승자 손익분기 · 표시 단위 미만 동률 · 404.html', t24_lang_pages_free_tie_404),
+    ('25 입력값 지우기 되돌리기 토스트(오탭 복구·7초 자동 숨김·입력 시 숨김) · 320px EN/KO/JA 버튼 겹침·잘림 0', t25_clear_undo_and_narrow),
+    ('26 서비스 워커 오프라인 폴백 — 앱 셸만 계산기, /expiry/·/privacy.html 문서는 오프라인 안내(503)', t26_sw_offline_documents),
 ]
 
 

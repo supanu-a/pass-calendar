@@ -330,12 +330,17 @@
           </div>
         </section>
       </main>
+
+      <div class="toast" id="clearToast" role="status" aria-live="polite" hidden>
+        <span class="toast-text" data-i18n="action.clearedToast">Inputs cleared</span>
+        <button type="button" class="toast-undo" id="clearUndoBtn" data-i18n="action.undo">Undo</button>
+      </div>
     </div>
   </div>
 
   <dialog class="dialog" id="dlgPrivacy" aria-labelledby="dlgPrivacyTitle">
     <h2 class="dialog-title" id="dlgPrivacyTitle">Privacy policy</h2>
-    <div class="dialog-body"><p>Every calculation runs inside your browser, and no server of ours stores what you enter.</p><p>Language and currency settings and your last inputs (dates, weekdays, counts, prices, expiry and excluded days) stay in this browser's local storage only, so they can be restored on your next visit. You can erase the saved inputs anytime with the “Clear inputs” button. The page address (URL) also carries the conditions you entered, so when you reload, open a shared link or move to another page on this site, that address may reach the hosting provider.</p><p>There are no ads at present. If ads are shown, third-party ad providers may use cookies.</p></div>
+    <div class="dialog-body"><p>Every calculation runs inside your browser, and no server of ours stores what you enter.</p><p>There is no sign-up or login, and there are no contact-only fields such as email or phone number. In the A/B pass name fields, write only the pass or product name. Do not enter your real name, contact details, health information or other sensitive information.</p><p>Language and currency settings and your last inputs (dates, weekdays, counts, prices, expiry and excluded days) stay in this browser's local storage only, so they can be restored on your next visit. You can erase the saved inputs anytime with the “Clear inputs” button; if you tap it by mistake, a brief “Undo” message lets you restore them (the undo copy stays in page memory only for a few seconds).</p><p>The page address (URL) also carries the conditions and pass names you entered, so when you reload, open a shared link or move to another page on this site, that address may reach the hosting provider. When you move between pages on this site, the browser may also send that address as a same-origin Referer. Clearing or undoing inputs does not erase browser history you already visited, links you already shared, or the hosting provider's access logs.</p><p>There are no ads at present. If ads are shown, third-party ad providers may use cookies.</p></div>
     <div class="dialog-actions"><button type="button" class="dialog-close" data-close data-i18n="dialog.close">Close</button></div>
   </dialog>
   <dialog class="dialog" id="dlgTerms" aria-labelledby="dlgTermsTitle">

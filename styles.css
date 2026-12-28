@@ -969,6 +969,43 @@ button { -webkit-tap-highlight-color: transparent; }
 .clear-btn:hover { color: var(--ink); }
 .legal-links button:hover { color: var(--ink); text-decoration-color: var(--ink-2); }
 
+/* ---------- 입력값 지우기 되돌리기 토스트 ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 24px);
+  padding: 8px 8px 8px 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 0 12px 30px rgba(22, 51, 0, .28);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.toast[hidden] { display: none; }
+.toast-text { white-space: nowrap; }
+.toast-undo {
+  flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--acid);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.toast-undo:hover { background: var(--acid-hover); }
+
 /* ---------- Dialogs ---------- */
 .dialog {
   width: min(440px, calc(100vw - 28px));
@@ -1009,7 +1046,8 @@ button { -webkit-tap-highlight-color: transparent; }
 @media (max-width: 360px) {
   .app-head { padding: 12px 18px 0; }
   .step-body { padding-left: 14px; padding-right: 14px; }
-  .foot-cta { padding-left: 14px; padding-right: 14px; }
+  .foot-cta { padding-left: 10px; padding-right: 10px; gap: 4px; }
+  .foot-cta .clear-btn { padding: 0 6px; }
   .card-sched { padding: 10px 14px 8px; }
   .card-ab { padding: 0 14px; }
   .dval { font-size: 18px; }

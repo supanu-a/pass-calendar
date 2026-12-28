@@ -1,0 +1,39 @@
+# 공개 산출물 allowlist — 여기 적힌 파일·폴더만 Cloudflare Pages·GitHub Pages에 배포한다.
+# ops/stage_dist.py 가 이 목록만 새 폴더로 복사하고, ops/deploy.sh 가 그 폴더로 gh-pages 커밋을 만든다.
+# 내부 문서(CLAUDE.md·README.md·docs/·ops/·tests/·build_i18n.py)는 여기 넣지 않는다.
+
+# 페이지
+index.html
+404.html
+privacy.html
+ko/index.html
+en/index.html
+ja/index.html
+pt/index.html
+pilates/index.html
+swim/index.html
+break-even/index.html
+expiry/index.html
+refund/index.html
+faq/index.html
+
+# 앱 셸
+styles.css
+app.js
+layout.js
+manifest.json
+sw.js
+og-image.png
+
+# 검색·호스팅 설정
+robots.txt
+sitemap.xml
+_headers
+_redirects
+google958add09e59c6094.html
+google958add09e59c6094.txt
+
+# 자산
+icons/
+fonts/
+i18n/
