@@ -80,7 +80,7 @@ PT·필라테스·수영·과외·공방 등 **모든 횟수권**을 달력에 �
 | `fonts/` | `fonts.css`(@font-face) · `PretendardVariable.woff2` · `Inter-latin(-ext).woff2`(가변 글꼴, 500~800) (로컬 폰트, 오프라인 캐시 포함). `₩`는 Inter latin-ext 글리프 사용. 라이선스: `LICENSE-Pretendard.txt`, `LICENSE-Inter.txt` (SIL Open Font License 1.1) |
 | `build_i18n.py` | (선택) 정적 `/ko/`, `/en/`, `/ja/` 색인 페이지 생성 스크립트 |
 | `manifest.json` | PWA 매니페스트 (`theme_color: #9FE870`, `background_color: #F5F8F0`, 상대경로 `start_url: "./"`, `scope: "./"`, `display: "standalone"`) |
-| `sw.js` | 서비스 워커 — 앱 셸·폰트·i18n·아이콘 사전 캐시(`pass-calendar-v4-9-1`), 내비게이션 네트워크 우선 + 앱 셸(`/`·`/index.html`·`/ko/`·`/en/`·`/ja/`)만 캐시 폴백. 그 밖의 문서(`/privacy`·`/expiry/` 등)는 오프라인일 때 계산기 화면 대신 문서용 오프라인 안내(503) |
+| `sw.js` | 서비스 워커 — 앱 셸·폰트·i18n·아이콘 사전 캐시(`pass-calendar-v4-9-2`), 내비게이션 네트워크 우선 + 앱 셸(`/`·`/index.html`·`/ko/`·`/en/`·`/ja/`)만 캐시 폴백. 그 밖의 문서(`/privacy`·`/expiry/` 등)는 오프라인일 때 계산기 화면 대신 문서용 오프라인 안내(503) |
 | `icons/` | 애시드 그린·포레스트 잉크 아이콘: `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`, `apple-touch-icon.png`(180×180), `favicon.svg` |
 | `_headers` | Cloudflare Pages 응답 헤더 (GitHub Pages에서는 `_` 시작 파일이 서빙되지 않아 무시됨) |
 | `_redirects` | Cloudflare Pages 리디렉트 — GSC 인증 `.html` 주소만 `.txt`로 200 프록시 (308 회피). 내부 문서는 산출물 allowlist(`ops/publish_allowlist.txt`)에서 빠져 404 |
@@ -117,7 +117,7 @@ python3 work/pass-calendar/tests/verify.py
   - Wise 리디자인 필수 4장: `wise-mobile-step1.png`, `wise-mobile-step2.png`, `wise-desktop-step1.png`, `wise-desktop-step2.png` (+ `-details`, `-en`, `-ja` 변형)
 - 상세 결과: `tests/last-run.json`
 - 브라우저 없이: `node tests/logic-test.js` (계산 경계·canonical·hreflang·sitemap·404)
-- 테스트 26그룹: 기본 시나리오(2스텝), 가능일 0일, 윤년·월말 경계, 주당 제한·요일, 개별 만료일, 동률·무효 입력, URL 링크 복원, 다국어·통화, 프리셋 5종, `자세히 보기`·법적 고지, PWA·폰트·메타, `build_i18n.py`, 390×844·1280×800 레이아웃(가로 스크롤 0·₩ 글리프·콘솔 오류 0), 2스텝 전환(`확인` → Step 2 → `← 다시 입력` → Step 1 복귀·값 유지·재확인 갱신), 한국어·일본어 날짜 표시 yyyy-mm-dd 통일, 모바일 터치 타깃 확대(440px 포함), 추가 설정 접이식(주당 최대·만료일) 계산·복원, 모바일 뒤로가기(2 / 2 → 1 / 2) 동선, 본전 불가·기한 내 못 씀 문구(KO/EN/JA), 기본 기간 90일, 서비스 워커 캐시 교체(v3·v2 → v4-9-1, 자동 새로고침 1회, 오프라인), 대표 주소 메타·robots·sitemap(12 URL)·서브페이지 7장·GSC 인증 파일·푸터 허브 링크, 손익분기 실패 이유(횟수권 한도·일정) 분리, `/ko/ /en/ /ja/` 언어 페이지·무료 승자·표시 단위 미만 동률·404, 입력값 지우기 되돌리기 토스트·320px EN/KO/JA 버튼 겹침 0, 오프라인 문서 안내(503)
+- 테스트 26그룹: 기본 시나리오(2스텝), 가능일 0일, 윤년·월말 경계, 주당 제한·요일, 개별 만료일, 동률·무효 입력, URL 링크 복원, 다국어·통화, 프리셋 5종, `자세히 보기`·법적 고지, PWA·폰트·메타, `build_i18n.py`, 390×844·1280×800 레이아웃(가로 스크롤 0·₩ 글리프·콘솔 오류 0), 2스텝 전환(`확인` → Step 2 → `← 다시 입력` → Step 1 복귀·값 유지·재확인 갱신), 한국어·일본어 날짜 표시 yyyy-mm-dd 통일, 모바일 터치 타깃 확대(440px 포함), 추가 설정 접이식(주당 최대·만료일) 계산·복원, 모바일 뒤로가기(2 / 2 → 1 / 2) 동선, 본전 불가·기한 내 못 씀 문구(KO/EN/JA), 기본 기간 90일, 서비스 워커 캐시 교체(v3·v2 → v4-9-2, 자동 새로고침 1회, 오프라인), 대표 주소 메타·robots·sitemap(12 URL)·서브페이지 7장·GSC 인증 파일·푸터 허브 링크, 손익분기 실패 이유(횟수권 한도·일정) 분리, `/ko/ /en/ /ja/` 언어 페이지·무료 승자·표시 단위 미만 동률·404, 입력값 지우기 되돌리기 토스트·320px EN/KO/JA 버튼 겹침 0, 오프라인 문서 안내(503)
 
 ## 다국어 페이지 (`/ko/` `/en/` `/ja/`)
 
@@ -152,7 +152,7 @@ python3 build_i18n.py --out .
 
 - 배포 원본은 **`gh-pages` 브랜치**이며 `main`과 같은 커밋이 아니다. `ops/deploy.sh`가 `ops/stage_dist.py`의 공개 산출물 폴더 그대로 `gh-pages` 커밋 트리를 만들어 푸시한다(내부 문서 없음).
 - `main`을 고치고 커밋 → `bash ops/deploy.sh` (verify → staging → main push → gh-pages push).
-- `sw.js`의 `CACHE_NAME`을 올리면 재방문자 캐시가 갱신됩니다 (현재 `pass-calendar-v4-9-1`). 새 서비스 워커가 적용되면 `app.js`가 세션당 1회 새로고침하고, 이 기능이 없던 v1~v3 캐시에서 넘어온 창은 `sw.js`가 한 번 다시 엽니다. 삭제 대상은 `pass-calendar-` 접두사 캐시뿐입니다.
+- `sw.js`의 `CACHE_NAME`을 올리면 재방문자 캐시가 갱신됩니다 (현재 `pass-calendar-v4-9-2`). 새 서비스 워커가 적용되면 `app.js`가 세션당 1회 새로고침하고, 이 기능이 없던 v1~v3 캐시에서 넘어온 창은 `sw.js`가 한 번 다시 엽니다. 삭제 대상은 `pass-calendar-` 접두사 캐시뿐입니다.
 
 ## 알려진 한계
 
