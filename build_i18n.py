@@ -307,7 +307,7 @@ def main(argv: list[str] | None = None) -> int:
         page = build_lang(template, lang, dicts[lang], args.base_url)
         target = out_dir / lang / "index.html"
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(page, encoding="utf-8")
+        target.write_text(page, encoding="utf-8", newline="\n")
         print(f"[build_i18n] wrote {target}  (lang={lang}, {len(page.encode('utf-8'))} bytes)")
 
     print(f"[build_i18n] done: {len(LANGS)} pages -> {out_dir}")
