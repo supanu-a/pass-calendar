@@ -224,7 +224,7 @@ function sysPython() {
 }
 const sw = read('sw.js');
 ['./ko/', './en/', './ja/'].forEach((p) => eq(sw.includes(`'${p}'`), true, `sw.js 사전 캐시 ${p}`));
-eq(sw.includes("const CACHE_NAME = 'pass-calendar-v4-9-2'"), true, 'sw.js CACHE_NAME v4-9-2');
+eq(sw.includes("const CACHE_NAME = 'pass-calendar-v4-10'"), true, 'sw.js CACHE_NAME v4-10');
 const keys = ['ko', 'en', 'ja'].map((l) => Object.keys(JSON.parse(read('i18n/' + l + '.json'))).filter((k) => !k.endsWith('One')).sort());
 eq(keys[1], keys[0], 'en 키 = ko 키 (단수형 제외)');
 eq(keys[2], keys[0], 'ja 키 = ko 키');

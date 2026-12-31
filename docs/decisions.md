@@ -22,6 +22,7 @@ PT·필라테스·수영·과외·공방 같은 횟수권을 2개(A vs B) 놓고
 | v4.9 | 2026-12-28 | (이 커밋) | 감사 패치: 만료일 설명 오류·개인정보 문구 정정, 내부 문서 주소 302, `/privacy` canonical, 글자 대비 4.5:1 이상, 글꼴 이중 다운로드 제거(Inter 8개 → 2개), 가이드·개인정보 링크, `og:image` 전 페이지, 모바일 첫 화면 높이 893 → 844px. `CACHE_NAME = pass-calendar-v4-9`. 계산 로직 변경 없음 | `logic-test.js` 195/195 · `check_i18n.sh` 통과 · `verify.py` 24/24 그룹·1111/1111 · `predeploy_check.py` 통과 76·실패 0·경고 0 (작업 브랜치, 미배포) |
 | v4.9.1 후속 | 2026-12-30 | (이 커밋) | Windows에서도 언어 페이지가 같은 결과로 나오도록 `build_i18n.py`가 항상 LF 줄바꿈으로 저장. 공개 파일·캐시 버전 변경 없음 | `logic-test.js` 257/257 · `check_i18n.sh` 통과 · `verify.py` 26/26 그룹·1213/1213 · `predeploy_check.py` 통과 76·실패 0·경고 0 |
 | v4.9.2 | 2026-12-30 | (이 커밋) | 접근성(Impeccable detect): 달력 범례(`가능일`·`제외일`·`불가`) `.legend-item` 10.5px → 12px. 캐시 `pass-calendar-v4-9-2`. | 아래 테스트 결과 참조 |
+| v4.10 | 2026-12-31 | (작업 브랜치 `impeccable/design-pass`, 배포 전) | 디자인 정리(Impeccable critique→layout→bolder→polish): 결과를 연두 면으로, 쓴 횟수·못 쓴 횟수를 도장 칸으로 표시(`layout.js`가 화면 숫자만 읽음, 합계 60회까지), PC에서 A/B 나란히, 글자 12px 이상, 태블릿 터치 40px, 가이드 7장은 카드 대신 본문 중심. 계산·문구·메타 무변경. 캐시 `pass-calendar-v4-10` | `logic-test.js` 257/257 · `check_i18n.sh` 통과 · `verify.py` 26/26 그룹 · `predeploy_check.py` 통과 52·실패 0·건너뜀 1 |
 
 ## 정한 것
 - **2스텝 UI**: 입력은 가운데만 → `확인` → 결과가 다음 화면. 첫 화면에 달력·결과·고지를 다 펼치지 않는다.
