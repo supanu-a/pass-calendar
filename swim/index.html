@@ -124,6 +124,33 @@
     @media (min-width: 1000px) {
       .app { max-width: 880px; }
     }
+    /* 읽는 글은 바탕 위에, 결론만 연두 면에 */
+    .app, .card, .lede, .qa, .table-wrap { box-shadow: none; }
+    .app { background: transparent; }
+    h1 { font-size: 32px; font-weight: 800; line-height: 1.18; letter-spacing: -.035em; text-wrap: balance; margin: 14px 0 18px; }
+    h2 { font-size: 22px; font-weight: 800; letter-spacing: -.025em; text-wrap: balance; margin: 48px 0 14px; }
+    h3 { font-size: 16px; }
+    p, .steps, .qa p { font-size: 16px; line-height: 1.7; }
+    .lede { background: var(--acid); font-size: 18px; font-weight: 600; line-height: 1.6; padding: 22px; margin: 0 0 24px; }
+    .card { background: none; border-radius: 0; padding: 0; margin: 0 0 20px; }
+    .small, .disclaimer, .disclaimer p, .foot, .crumbs { font-size: 13px; }
+    table { font-size: 14px; }
+    th, td { padding: 12px; }
+    .faq { margin-top: 48px; }
+    .qa { background: none; border-radius: 0; border-top: 1px solid #C0CEB6; padding: 18px 0; margin: 0; }
+    .cta { min-height: 56px; margin: 28px 0 4px; border-radius: 999px; background: var(--ink); color: var(--acid); font-size: 17px; }
+    .cta:hover { background: #234A04; }
+    .back-link, .related a, .crumbs a, .foot a, .brand { min-height: 44px; }
+    .crumbs a, .foot a { display: inline-flex; align-items: center; }
+    .crumbs { margin-bottom: 0; }
+    @media (min-width: 720px) {
+      .app { max-width: 760px; }
+      h1 { font-size: 46px; margin: 24px 0 24px; }
+      h2 { font-size: 27px; margin-top: 64px; }
+      .lede { font-size: 20px; padding: 28px 30px; }
+      .card { padding: 0; }
+      .card p, .steps, .qa p { max-width: 68ch; }
+    }
   </style>
   <script type="application/ld+json">
 {
