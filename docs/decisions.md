@@ -106,3 +106,8 @@ PT·필라테스·수영·과외·공방 같은 횟수권을 2개(A vs B) 놓고
 - **② 서비스 워커 오프라인 폴백**: 오프라인일 때 `/privacy`·`/expiry/` 같은 문서에도 루트 계산기 HTML을 돌려주던 문제를 고침. 캐시 폴백은 앱 셸(`/`·`/index.html`·`/ko/`·`/en/`·`/ja/`)만 하고, 그 밖의 문서는 문서용 오프라인 안내(HTTP 503, KO/EN/JA, 홈 링크)를 보여 준다. `CACHE_NAME = pass-calendar-v4-9-1`.
 - **③ 개인정보 문구·내부 문서 allowlist**: 화면 개인정보 다이얼로그(KO/EN/JA)와 `privacy.html`에 `연락처 전용 입력란 없음 · A/B 이름 칸에는 상품명만 · 민감정보 금지`, 횟수권 이름(`an`·`bn`)이 URL에 들어감, 같은 출처 Referer, 지우기·되돌리기 뒤에도 지워지지 않는 방문 기록·보낸 링크·호스팅 접속 기록 경고를 추가. 배포는 `ops/publish_allowlist.txt`의 allowlist만 `ops/stage_dist.py`가 새 폴더로 복사하고, `ops/deploy.sh`가 그 산출물로 `gh-pages` 커밋을 만든다. `_redirects`의 내부 문서 302는 제거(GSC 200 프록시만 남김). `ops/check_publish.py`가 라이브에서 내부 문서 404를 확인한다.
 - **테스트**: `logic-test.js`에 allowlist·staging 검사 추가, `tests/verify.py`에 25(되돌리기 토스트·320px)·26(오프라인 문서 안내) 그룹 추가, 캐시명 v4-9-1 갱신. t11의 서비스 워커 상태 확인은 `activated`가 될 때까지 기다리도록 고쳐 간헐적 1회 실패를 없앰.
+
+## 2026-12-31 톤 통일 (작업 브랜치 `impeccable/unify-tone`, 배포 전)
+- tools-123·4호와 같은 헤더·카드·버튼 톤(뉴트럴 바탕, 얇은 선, 카드 14px·컨트롤 10px, 먹색 버튼, 인디고 강조). 계산식·데이터·head 메타·id/data-* 무변경.
+- 캐시명 `pass-calendar-v4-11`. 연두(Wise) 팔레트·알약 버튼 교체에 맞춰 `tests/verify.py`의 색·라운드 기대값 갱신(manifest·theme-color 메타는 유지).
+- 검증: 로직 테스트 + `tests/verify.py` 통과.

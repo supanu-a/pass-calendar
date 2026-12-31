@@ -4,21 +4,21 @@
 @import url('fonts/fonts.css');
 
 :root {
-  --acid: #9FE870;
-  --acid-hover: #93DF62;
-  --ink: #163300;
-  --ink-2: #4F6841;
-  --ink-3: #587047;
-  --ink-4: #5A7349;
-  --muted: #C0CEB6;
-  --line: #E6ECE0;
-  --mint: #E2F6D5;
-  --soft: #EEF3E8;
-  --app-bg: #F5F8F0;
+  --acid: #C7D2FE;
+  --acid-hover: #B6C3FD;
+  --ink: #18181B;
+  --ink-2: #52525B;
+  --ink-3: #63636D;
+  --ink-4: #63636D;
+  --muted: #D4D4D8;
+  --line: #E4E4E7;
+  --mint: #EEF2FF;
+  --soft: #F1F1EF;
+  --app-bg: #F7F7F5;
   --card: #FFFFFF;
-  --text-body: #42563A;
-  --radius-card: 24px;
-  --shadow-card: 0 10px 28px rgba(22, 51, 0, .07);
+  --text-body: #3F3F46;
+  --radius-card:14px;
+  --shadow-card: 0 10px 28px rgba(15,23,42, .07);
   --font: 'Inter', 'Pretendard', system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', 'Malgun Gothic', sans-serif;
 }
 
@@ -143,7 +143,7 @@ button { -webkit-tap-highlight-color: transparent; }
   gap: 10px;
   background: #fff;
   border-radius: 18px;
-  box-shadow: 0 18px 40px rgba(22, 51, 0, .16), 0 2px 6px rgba(22, 51, 0, .06);
+  box-shadow: 0 18px 40px rgba(15,23,42, .16), 0 2px 6px rgba(15,23,42, .06);
 }
 .menu-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .menu-label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
@@ -291,7 +291,7 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 .date-field.iso:focus-within .date-text {
   background: var(--soft);
-  box-shadow: inset 0 0 0 1.5px rgba(22, 51, 0, .3);
+  box-shadow: inset 0 0 0 1.5px rgba(15,23,42, .3);
 }
 .date-field.iso .dval::-webkit-calendar-picker-indicator {
   position: absolute;
@@ -382,7 +382,7 @@ button { -webkit-tap-highlight-color: transparent; }
   background: var(--soft);
   transition: box-shadow .12s;
 }
-.cap-box:focus-within { box-shadow: inset 0 0 0 1.5px rgba(22, 51, 0, .32); }
+.cap-box:focus-within { box-shadow: inset 0 0 0 1.5px rgba(15,23,42, .32); }
 .cap-box input {
   width: 64px;
   height: 100%;
@@ -438,7 +438,7 @@ button { -webkit-tap-highlight-color: transparent; }
   opacity: 0;
   cursor: pointer;
 }
-.date-field.iso:focus-within .exp-text { box-shadow: inset 0 0 0 1.5px rgba(22, 51, 0, .3); background: #fff; }
+.date-field.iso:focus-within .exp-text { box-shadow: inset 0 0 0 1.5px rgba(15,23,42, .3); background: #fff; }
 .date-field.iso .exp-input::-webkit-calendar-picker-indicator {
   position: absolute;
   inset: 0;
@@ -546,7 +546,7 @@ button { -webkit-tap-highlight-color: transparent; }
   cursor: pointer;
   transition: background .1s;
 }
-.cal-day.ok:hover { background: #D2F0C0; }
+.cal-day.ok:hover { background: #E0E7FF; }
 .cal-day.ex {
   background: var(--ink);
   color: var(--acid);
@@ -556,9 +556,9 @@ button { -webkit-tap-highlight-color: transparent; }
   cursor: pointer;
   transition: background .1s;
 }
-.cal-day.ex:hover { background: #234A04; }
-.cal-day.off { background: transparent; color: #76896A; }
-.cal-day.out { color: #93A387; }
+.cal-day.ex:hover { background: #3730A3; }
+.cal-day.off { background: transparent; color: #71717A; }
+.cal-day.out { color: #8E8E96; }
 .cal-day.today::after {
   content: "";
   position: absolute;
@@ -656,7 +656,7 @@ button { -webkit-tap-highlight-color: transparent; }
   outline: none;
 }
 .pass-name:hover { background: var(--soft); }
-.pass-name:focus-visible { background: var(--soft); color: var(--ink); box-shadow: inset 0 0 0 1.5px rgba(22, 51, 0, .32); }
+.pass-name:focus-visible { background: var(--soft); color: var(--ink); box-shadow: inset 0 0 0 1.5px rgba(15,23,42, .32); }
 .pass-name::placeholder { color: var(--ink-4); font-weight: 500; }
 
 .pass-fields {
@@ -678,8 +678,8 @@ button { -webkit-tap-highlight-color: transparent; }
   border-radius: 10px;
   transition: background .12s, box-shadow .12s;
 }
-.pf-box:hover { background: #F7FAF3; }
-.pf-box:focus-within { background: var(--soft); box-shadow: inset 0 0 0 1.5px rgba(22, 51, 0, .3); }
+.pf-box:hover { background: #FAFAF9; }
+.pf-box:focus-within { background: var(--soft); box-shadow: inset 0 0 0 1.5px rgba(15,23,42, .3); }
 .pass-fields .pf:first-child .pf-val {
   flex: 0 0 auto;
   width: 2ch;
@@ -726,7 +726,7 @@ button { -webkit-tap-highlight-color: transparent; }
   font-weight: 700;
   letter-spacing: .01em;
   cursor: pointer;
-  box-shadow: 0 8px 20px rgba(22, 51, 0, .10);
+  box-shadow: 0 8px 20px rgba(15,23,42, .10);
   transition: background .12s, transform .06s;
 }
 .cta:hover { background: var(--acid-hover); }
@@ -848,8 +848,8 @@ button { -webkit-tap-highlight-color: transparent; }
   line-height: 1.5;
 }
 .lrow.is-winner .ltxt { font-weight: 700; color: var(--ink); }
-.ltxt .dot { margin: 0 4px; color: #B9C9AE; }
-.lrow.is-winner .ltxt .dot { color: #7FA36B; }
+.ltxt .dot { margin: 0 4px; color: #C4C4CC; }
+.lrow.is-winner .ltxt .dot { color: #818CF8; }
 .lprice { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ltxt .has-waste { font-weight: 600; }
 .lrow.is-winner .has-waste { font-weight: 800; }
@@ -932,7 +932,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .detail-legal { text-align: center; }
 .disclaimer { font-size: 12px; line-height: 1.6; color: var(--ink-3); word-break: keep-all; }
 .disclaimer + .disclaimer { margin-top: 2px; }
-.legal-links { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; color: #C5D3BC; font-size: 12px; }
+.legal-links { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; color: #D4D4D8; font-size: 12px; }
 .legal-links button {
   border: 0;
   background: none;
@@ -941,7 +941,7 @@ button { -webkit-tap-highlight-color: transparent; }
   font-weight: 600;
   color: var(--ink-2);
   text-decoration: underline;
-  text-decoration-color: #C9D6C0;
+  text-decoration-color: #D4D4D8;
   text-underline-offset: 3px;
   cursor: pointer;
 }
@@ -984,7 +984,7 @@ button { -webkit-tap-highlight-color: transparent; }
   border-radius: 999px;
   background: var(--ink);
   color: #fff;
-  box-shadow: 0 12px 30px rgba(22, 51, 0, .28);
+  box-shadow: 0 12px 30px rgba(15,23,42, .28);
   font-size: 13px;
   font-weight: 600;
   line-height: 1.3;
@@ -1014,9 +1014,9 @@ button { -webkit-tap-highlight-color: transparent; }
   border-radius: 24px;
   background: #fff;
   color: var(--ink);
-  box-shadow: 0 24px 60px rgba(22, 51, 0, .28);
+  box-shadow: 0 24px 60px rgba(15,23,42, .28);
 }
-.dialog::backdrop { background: rgba(22, 51, 0, .38); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
+.dialog::backdrop { background: rgba(15,23,42, .38); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); }
 .dialog-title { font-size: 16px; font-weight: 800; letter-spacing: -.01em; margin-bottom: 10px; }
 .dialog-body p { font-size: 13px; line-height: 1.7; color: var(--text-body); margin-bottom: 8px; word-break: keep-all; }
 .dialog-body a { color: var(--ink); font-weight: 700; text-underline-offset: 3px; }
@@ -1032,7 +1032,7 @@ button { -webkit-tap-highlight-color: transparent; }
   font-weight: 700;
   cursor: pointer;
 }
-.dialog-close:hover { background: #234A04; }
+.dialog-close:hover { background: #3730A3; }
 
 /* ---------- Phones: 입력값 지우기 + 확인을 한 줄에 (390×844 한 화면 유지) ---------- */
 @media (max-width: 759px) {
@@ -1070,7 +1070,7 @@ button { -webkit-tap-highlight-color: transparent; }
     min-height: calc(100vh - 32px);
     min-height: calc(100dvh - 32px);
     border-radius: 40px;
-    box-shadow: 0 26px 60px rgba(22, 51, 0, .22);
+    box-shadow: 0 26px 60px rgba(15,23,42, .22);
     overflow: hidden;
   }
   .app-head { padding: 8px 26px 0; min-height: 36px; }
@@ -1152,10 +1152,10 @@ button { -webkit-tap-highlight-color: transparent; }
     box-shadow: var(--shadow-card);
     padding: 18px 20px 14px;
     scrollbar-width: thin;
-    scrollbar-color: #c2d4b8 transparent;
+    scrollbar-color: #D4D4D8 transparent;
   }
   #step2::-webkit-scrollbar { width: 8px; }
-  #step2::-webkit-scrollbar-thumb { background: #c2d4b8; border: 2px solid #fff; }
+  #step2::-webkit-scrollbar-thumb { background: #D4D4D8; border: 2px solid #fff; }
   #step2::-webkit-scrollbar-track { background: transparent; }
 
   .step-body { padding: 0; gap: 6px; }
@@ -1274,4 +1274,17 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 @media (max-width: 360px) {
   .date-field:not(.iso) .dval { font-size: 15px; }
+}
+
+/* unify-tone: tools-123 / whisky family */
+@media screen{
+.app-title::before{content:'';display:inline-block;width:10px;height:10px;margin-right:8px;border-radius:50%;background:#4F46E5;vertical-align:1px}
+.app-head{border-bottom:1px solid rgba(15,23,42,.08)}
+.card{border:1px solid rgba(15,23,42,.08);box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.cta{background:#18181B;color:#fff;border-radius:10px}.cta:hover{background:#3F3F46}
+.weekday-btn[aria-pressed="true"],.weekday-btn[aria-pressed="true"]:hover,.preset-btn.is-active,.seg-btn.is-active{background:#18181B;color:#fff}
+.weekday-btn,.preset-btn{border-radius:10px}
+@media (min-width:760px){html,body{background:#F7F7F5}}
+@media (max-width:1023px){.app[data-step="result"]{background:#F7F7F5}}
+@media (min-width:1024px){#step2{background:#EEF2FF}}
 }

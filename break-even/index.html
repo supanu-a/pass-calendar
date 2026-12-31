@@ -23,9 +23,9 @@
   <style>
     @import url('../fonts/fonts.css');
     :root {
-      --acid: #9FE870; --acid-hover: #93DF62; --ink: #163300; --ink-2: #4F6841; --ink-3: #587047;
-      --line: #E6ECE0; --mint: #E2F6D5; --soft: #EEF3E8; --app-bg: #F5F8F0; --card: #FFFFFF;
-      --text-body: #42563A; --radius-card: 22px; --shadow-card: 0 10px 28px rgba(22, 51, 0, .07);
+      --acid: #C7D2FE; --acid-hover: #B6C3FD; --ink: #18181B; --ink-2: #52525B; --ink-3: #63636D;
+      --line: #E4E4E7; --mint: #EEF2FF; --soft: #F1F1EF; --app-bg: #F7F7F5; --card: #FFFFFF;
+      --text-body: #3F3F46; --radius-card:14px; --shadow-card: 0 10px 28px rgba(15,23,42, .07);
       --font: 'Inter', 'Pretendard', system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR',
         'Noto Sans CJK KR', 'Malgun Gothic', sans-serif;
     }
@@ -60,7 +60,7 @@
     .crumbs { font-size: 12px; color: var(--ink-3); margin: 0 0 12px; }
     .crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; list-style: none; margin: 0; padding: 0; }
     .crumbs a { color: inherit; text-decoration: none; }
-    .crumbs li + li::before { content: "›"; margin-right: 4px; color: #B4C3AA; }
+    .crumbs li + li::before { content: "›"; margin-right: 4px; color: #A1A1AA; }
     .crumbs [aria-current] { color: var(--ink-2); font-weight: 600; }
     h1 { font-size: 26px; line-height: 1.28; letter-spacing: -0.025em; margin: 0 0 10px; }
     h2 { font-size: 19px; line-height: 1.35; letter-spacing: -0.015em; margin: 26px 0 9px; }
@@ -96,7 +96,7 @@
     }
     .cta:hover { background: var(--acid-hover); }
     .faq { margin-top: 4px; }
-    .qa { background: var(--card); border-radius: 16px; padding: 13px 14px; margin: 0 0 9px; box-shadow: 0 4px 14px rgba(22, 51, 0, .05); }
+    .qa { background: var(--card); border-radius: 16px; padding: 13px 14px; margin: 0 0 9px; box-shadow: 0 4px 14px rgba(15,23,42, .05); }
     .qa p { font-size: 13.5px; line-height: 1.62; margin: 0; }
     .related { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
     .related a {
@@ -111,7 +111,7 @@
     @media (min-width: 720px) {
       .shell { padding: 24px 0; align-items: flex-start; }
       .app {
-        max-width: 760px; min-height: 0; border-radius: 28px; box-shadow: 0 18px 44px rgba(22, 51, 0, .12);
+        max-width: 760px; min-height: 0; border-radius: 28px; box-shadow: 0 18px 44px rgba(15,23,42, .12);
         padding: 22px 34px 30px;
       }
       h1 { font-size: 32px; }
@@ -137,9 +137,9 @@
     table { font-size: 14px; }
     th, td { padding: 12px; }
     .faq { margin-top: 48px; }
-    .qa { background: none; border-radius: 0; border-top: 1px solid #C0CEB6; padding: 18px 0; margin: 0; }
+    .qa { background: none; border-radius: 0; border-top: 1px solid #D4D4D8; padding: 18px 0; margin: 0; }
     .cta { min-height: 56px; margin: 28px 0 4px; border-radius: 999px; background: var(--ink); color: var(--acid); font-size: 17px; }
-    .cta:hover { background: #234A04; }
+    .cta:hover { background: #3730A3; }
     .back-link, .related a, .crumbs a, .foot a, .brand { min-height: 44px; }
     .crumbs a, .foot a { display: inline-flex; align-items: center; }
     .crumbs { margin-bottom: 0; }

@@ -1252,7 +1252,7 @@ def t11_pwa_static(browser, c: Checks):
         ok_font = data.count(b'@font-face') == 3 if rel.endswith('.css') else data[:4] == b'wOF2' and len(data) > 1000
         c.ok(st == 200 and ok_font, f'{rel} HTTP {st} ({len(data)} bytes)')
     sw_txt = (SITE_DIR / 'sw.js').read_text(encoding='utf-8')
-    c.contains("pass-calendar-v4-10", sw_txt, 'sw.js CACHE_NAME pass-calendar-v4-10')
+    c.contains("pass-calendar-v4-11", sw_txt, 'sw.js CACHE_NAME pass-calendar-v4-11')
 
     # --- 서비스 워커가 실제 등록되고 앱 셸(폰트 포함)을 사전 캐시하는지 (SW 허용 컨텍스트)
     ctx, page, errs = open_page(browser, block_sw=False)
@@ -1272,11 +1272,11 @@ def t11_pwa_static(browser, c: Checks):
         c.ok(sw_info['active'], '서비스 워커 activated')
         cache_info = page.evaluate("""async () => {
             const keys = await caches.keys();
-            const c = await caches.open('pass-calendar-v4-10');
+            const c = await caches.open('pass-calendar-v4-11');
             const reqs = await c.keys();
             return { keys, paths: reqs.map((r) => new URL(r.url).pathname).sort() };
         }""")
-        c.ok('pass-calendar-v4-10' in cache_info['keys'], '캐시 pass-calendar-v4-10 생성')
+        c.ok('pass-calendar-v4-11' in cache_info['keys'], '캐시 pass-calendar-v4-11 생성')
         for need in ['/index.html', '/styles.css', '/app.js', '/i18n/ko.json', '/i18n/en.json', '/i18n/ja.json',
                      '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png',
                      '/fonts/fonts.css', '/fonts/PretendardVariable.woff2', '/fonts/Inter-latin.woff2',
@@ -1373,7 +1373,7 @@ def t12_build_i18n_script(browser, c: Checks):
         c.eq(page.locator('link[rel="canonical"]').get_attribute('href'), base2 + 'en/', '/en/ canonical')
         # 스타일시트 적용 (Wise 카드 radius 24px)
         radius = page.evaluate("getComputedStyle(document.querySelector('.card-sched')).borderTopLeftRadius")
-        c.eq(radius, '24px', '/en/ stylesheet 적용 (카드 radius 24px)')
+        c.eq(radius, '14px', '/en/ stylesheet 적용 (카드 radius 14px)')
         pin_6days(page)
         confirm(page)
         c.eq(txt(page, '#realPerA'), '$40', '/en/ USD $40')
@@ -1406,7 +1406,7 @@ def t13_layout_screenshots(browser, c: Checks):
         })""")
         c.ok(metrics['sw'] <= metrics['iw'], f'데스크톱 1280 Step1 가로 스크롤 없음 (scrollWidth {metrics["sw"]} ≤ {metrics["iw"]})')
         c.ok(metrics['bw'] <= metrics['iw'], '데스크톱 1280 Step1 body 가로 넘침 없음')
-        c.eq(metrics['bodyBg'], 'rgb(245, 248, 240)', '데스크톱 바탕 연그린 #F5F8F0')
+        c.eq(metrics['bodyBg'], 'rgb(247, 247, 245)', '데스크톱 바탕 뉴트럴 #F7F7F5')
 
         head = page.evaluate("""() => { const el = document.querySelector('.app-head'); const cs = getComputedStyle(el); const b = el.getBoundingClientRect();
             return { pos: cs.position, h: Math.round(b.height), w: Math.round(b.width) }; }""")
@@ -1449,8 +1449,8 @@ def t13_layout_screenshots(browser, c: Checks):
         cta_box = page.locator('#confirmBtn').bounding_box()
         c.ok(cta_box and cta_box['y'] + cta_box['height'] <= 800, '데스크톱 확인 버튼이 뷰포트 안')
         cta_r = page.evaluate("""() => { const b = document.querySelector('#confirmBtn').getBoundingClientRect(); const cs = getComputedStyle(document.querySelector('#confirmBtn')); return { bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, h: b.height }; }""")
-        c.eq(cta_r['bg'], 'rgb(159, 232, 112)', '확인 버튼 애시드 그린 배경')
-        c.eq(cta_r['radius'], '999px', '확인 버튼 알약형 radius')
+        c.eq(cta_r['bg'], 'rgb(24, 24, 27)', '확인 버튼 먹색 배경')
+        c.eq(cta_r['radius'], '10px', '확인 버튼 radius 10px')
         c.ok(cta_r['h'] >= 48, f'확인 버튼 높이 충분 ({cta_r["h"]:.1f}px)')
 
         page.screenshot(path=str(SHOT_DIR / 'wise-desktop-step1.png'))
@@ -1466,8 +1466,8 @@ def t13_layout_screenshots(browser, c: Checks):
             bannerBg: getComputedStyle(document.querySelector('#diffBanner')).backgroundColor })""")
         c.ok(m2['sw'] <= m2['iw'], '데스크톱 1280 Step2 가로 스크롤 없음')
         c.eq(m2['bigFont'], '54px', '데스크톱 대형 숫자 54px')
-        c.eq(m2['bigColor'], 'rgb(22, 51, 0)', '대형 숫자 잉크 #163300')
-        c.eq(m2['bannerBg'], 'rgb(226, 246, 213)', '차이 배너 연민트 #E2F6D5')
+        c.eq(m2['bigColor'], 'rgb(24, 24, 27)', '대형 숫자 잉크 #18181B')
+        c.eq(m2['bannerBg'], 'rgb(238, 242, 255)', '차이 배너 연인디고 #EEF2FF')
         c.ok(page.locator('#step1').is_visible(), '데스크톱: 확인 후에도 입력 단 유지')
         page.screenshot(path=str(SHOT_DIR / 'wise-desktop-step2.png'))
         c.ok((SHOT_DIR / 'wise-desktop-step2.png').stat().st_size > 20000, 'wise-desktop-step2.png 저장')
@@ -1514,12 +1514,12 @@ def t13_layout_screenshots(browser, c: Checks):
         c.ok(metrics['sw'] <= metrics['iw'], f'모바일 390 Step1 가로 스크롤 없음 (scrollWidth {metrics["sw"]} ≤ {metrics["iw"]})')
         c.ok(metrics['bw'] <= metrics['iw'], '모바일 390 Step1 body 가로 넘침 없음')
         c.ok(metrics['sh'] <= 846, f'모바일 390×844 Step1 한 화면에 들어옴 (실측 높이 {metrics["sh"]})')
-        c.eq(metrics['appBg'], 'rgb(245, 248, 240)', '모바일 배경 연그린 #F5F8F0')
+        c.eq(metrics['appBg'], 'rgb(247, 247, 245)', '모바일 배경 뉴트럴 #F7F7F5')
         c.eq(metrics['appRadius'], '0px', '모바일은 풀블리드(라운드 없음)')
 
         # 카드 radius 24px·그림자
         card_style = page.evaluate("""() => { const cs = getComputedStyle(document.querySelector('.card-sched')); return { r: cs.borderTopLeftRadius, shadow: cs.boxShadow }; }""")
-        c.eq(card_style['r'], '24px', '모바일 카드 radius 24px')
+        c.eq(card_style['r'], '14px', '모바일 카드 radius 14px')
         c.ok(card_style['shadow'] != 'none', '모바일 카드 은은한 그림자')
 
         # 달력 셀·요일 칩 터치 크기
@@ -1560,8 +1560,8 @@ def t13_layout_screenshots(browser, c: Checks):
         c.eq(m2['bigFont'], '56px', '모바일 대형 숫자 56px')
         c.eq(m2['bigText'], '₩40,000', '모바일 대형 숫자 ₩40,000')
         c.ok(m2['bigScrollW'] <= m2['bigClientW'] + 1, f'모바일 대형 숫자 잘림 없음 ({m2["bigScrollW"]} ≤ {m2["bigClientW"]})')
-        c.eq(m2['bigColor'], 'rgb(22, 51, 0)', '대형 숫자 잉크 #163300')
-        c.eq(m2['bannerBg'], 'rgb(226, 246, 213)', '차이 배너 연민트 #E2F6D5')
+        c.eq(m2['bigColor'], 'rgb(24, 24, 27)', '대형 숫자 잉크 #18181B')
+        c.eq(m2['bannerBg'], 'rgb(238, 242, 255)', '차이 배너 연인디고 #EEF2FF')
         c.eq(m2['bannerRadius'], '20px', '차이 배너 radius 20px')
 
         # ₩ 글리프: Inter 800 로드·표시 확인
@@ -2195,7 +2195,7 @@ def _upgrade_case(browser, c: Checks, old_cache: str):
         page.wait_for_timeout(1500)
         c.eq(len(loads), settled, f'{old_cache}: 새로고침 반복 없음')
         c.ok(settled <= 3, f'{old_cache}: 진입+다시 열기 {settled}회 이내(3)')
-        c.eq(_cache_keys(page), sorted(['other-app-v1', 'pass-calendar-v4-10']),
+        c.eq(_cache_keys(page), sorted(['other-app-v1', 'pass-calendar-v4-11']),
              f'{old_cache}: 구 캐시 삭제 · 다른 앱 캐시 유지')
         loads.clear()
         page.reload()
@@ -2249,7 +2249,7 @@ def t21_sw_upgrade(browser, c: Checks):
         _wait_ver(page, 'new')
         _build_site(site, 'next')
         sw = site / 'sw.js'
-        sw.write_text(sw.read_text(encoding='utf-8').replace("'pass-calendar-v4-10'", "'pass-calendar-v4-10-next'"),
+        sw.write_text(sw.read_text(encoding='utf-8').replace("'pass-calendar-v4-11'", "'pass-calendar-v4-11-next'"),
                       encoding='utf-8')
         loads.clear()
         page.evaluate('navigator.serviceWorker.getRegistration().then((r) => r.update())')
@@ -2257,7 +2257,7 @@ def t21_sw_upgrade(browser, c: Checks):
         page.wait_for_timeout(2000)
         c.eq(len(loads), 1, '자동 새로고침 정확히 1회')
         c.eq(page.evaluate("sessionStorage.getItem('pc.swReloaded')"), '1', '세션 가드 기록')
-        c.eq(_cache_keys(page), ['pass-calendar-v4-10-next'], '이전 v4 캐시 삭제')
+        c.eq(_cache_keys(page), ['pass-calendar-v4-11-next'], '이전 v4 캐시 삭제')
     finally:
         safe_close(ctx)
         srv.shutdown()
@@ -2340,7 +2340,7 @@ def t23_breakeven_reasons(browser, c: Checks):
             c.eq(data.get('details.breakevenSchedule'), sched, f'{lang} breakevenSchedule 값')
             c.ok('details.breakevenImpossible' not in data, f'{lang} 이전 키 없음')
         c.not_contains('breakevenImpossible', (SITE_DIR / 'app.js').read_text(encoding='utf-8'), 'app.js 이전 키 참조 없음')
-        c.contains("const CACHE_NAME = 'pass-calendar-v4-10'", (SITE_DIR / 'sw.js').read_text(encoding='utf-8'), 'sw.js 캐시명')
+        c.contains("const CACHE_NAME = 'pass-calendar-v4-11'", (SITE_DIR / 'sw.js').read_text(encoding='utf-8'), 'sw.js 캐시명')
         c.eq(errs, [], '손익분기 이유 테스트 콘솔 오류 0')
     finally:
         safe_close(ctx)
