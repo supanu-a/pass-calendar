@@ -158,5 +158,13 @@
   "contact.body": [
     "不具合の報告、機能の提案、提携のご相談は GitHub リポジトリの Issues までお願いします。"
   ],
-  "contact.link": "GitHub Issues を開く"
+  "contact.link": "GitHub Issues を開く",
+  "pass.errResultTitle": "入力値を確認してください",
+  "pass.errPriceNegative": "料金: 負の数は入力できません。0以上の整数（円・ドル等の最小単位）で入力してください。",
+  "pass.errPriceDecimal": "料金: 小数点は入力できません。整数で入力してください。",
+  "pass.errPriceFormat": "料金: 数字のみ入力できます。（例: 300,000）",
+  "pass.errPriceLong": "料金: 桁数が多すぎます。（最大12桁）",
+  "pass.errCountNegative": "回数: 負の数は入力できません。0以上の整数で入力してください。",
+  "pass.errCountInt": "回数: 0以上の整数のみ入力できます。（例: 10）",
+  "pass.errCountLong": "回数: 桁数が多すぎます。（最大5桁）"
 }

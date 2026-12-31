@@ -161,5 +161,13 @@
   "contact.body": [
     "Bug reports, feature requests, and partnership inquiries are welcome on the GitHub Issues board."
   ],
-  "contact.link": "Open GitHub Issues"
+  "contact.link": "Open GitHub Issues",
+  "pass.errResultTitle": "Check your input",
+  "pass.errPriceNegative": "Price: negative numbers are not allowed. Enter a whole amount of 0 or more.",
+  "pass.errPriceDecimal": "Price: decimals are not allowed. Enter a whole unit amount.",
+  "pass.errPriceFormat": "Price: numbers only. (e.g. 300,000)",
+  "pass.errPriceLong": "Price: too many digits. (up to 12)",
+  "pass.errCountNegative": "Sessions: negative numbers are not allowed. Enter a whole number of 0 or more.",
+  "pass.errCountInt": "Sessions: whole numbers only. (e.g. 10)",
+  "pass.errCountLong": "Sessions: too many digits. (up to 5)"
 }

@@ -158,5 +158,13 @@
   "contact.body": [
     "오류 제보, 기능 제안, 제휴 문의는 GitHub 저장소의 Issues 게시판을 이용해 주세요."
   ],
-  "contact.link": "GitHub Issues 열기"
+  "contact.link": "GitHub Issues 열기",
+  "pass.errResultTitle": "입력값을 확인해 주세요",
+  "pass.errPriceNegative": "가격: 음수는 입력할 수 없습니다. 0 이상의 원 단위 정수만 입력해 주세요.",
+  "pass.errPriceDecimal": "가격: 소수점은 입력할 수 없습니다. 원 단위 정수만 입력해 주세요.",
+  "pass.errPriceFormat": "가격: 숫자만 입력할 수 있습니다. (예: 300,000)",
+  "pass.errPriceLong": "가격: 자릿수가 너무 많습니다. (최대 12자리)",
+  "pass.errCountNegative": "횟수: 음수는 입력할 수 없습니다. 0 이상의 정수만 입력해 주세요.",
+  "pass.errCountInt": "횟수: 0 이상의 정수만 입력할 수 있습니다. (예: 10)",
+  "pass.errCountLong": "횟수: 자릿수가 너무 많습니다. (최대 5자리)"
 }

@@ -76,6 +76,45 @@
     const n = Number(v);
     return Number.isSafeInteger(n) && n >= 0 ? n : null;
   }
+
+  // Dots 경계값 수정 (2026-12-31): 가격·횟수 입력에서 음수·소수·지수표기·문자 혼입·자릿수 초과를
+  // 문자를 지워 숫자로 바꾸지 않는다. 허용 형식(0 이상 정수 · 천 단위 콤마)만 통과시키고
+  // 그 외는 오류를 보여 주고 판정을 멈춘다.
+  function validatePriceInput(raw) {
+    const s = String(raw == null ? '' : raw).trim();
+    if (s === '') return { ok: true, digits: '' };
+    if (s.charAt(0) === '-') return { ok: false, code: 'Negative' };
+    if (s.charAt(0) === '+') return { ok: false, code: 'Format' };
+    if (!/^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/.test(s)) return { ok: false, code: 'Format' };
+    if (s.indexOf('.') !== -1) return { ok: false, code: 'Decimal' };
+    const digits = s.replace(/,/g, '').replace(/^0+(?=\d)/, '');
+    if (digits.length > 12) return { ok: false, code: 'Long' };
+    return { ok: true, digits: digits };
+  }
+  function validateCountInput(raw) {
+    const s = String(raw == null ? '' : raw).trim();
+    if (s === '') return { ok: true, digits: '' };
+    if (s.charAt(0) === '-') return { ok: false, code: 'Negative' };
+    if (!/^(?:\d{1,3}(?:,\d{3})+|\d+)$/.test(s)) return { ok: false, code: 'Int' };
+    const digits = s.replace(/,/g, '').replace(/^0+(?=\d)/, '');
+    if (digits.length > 5) return { ok: false, code: 'Long' };
+    return { ok: true, digits: digits };
+  }
+  function fieldIssue(letter) {
+    const p = state.passes[letter];
+    const pr = validatePriceInput(p.price);
+    if (!pr.ok) return { letter: letter, field: 'price', code: pr.code };
+    const cr = validateCountInput(p.count);
+    if (!cr.ok) return { letter: letter, field: 'count', code: cr.code };
+    return null;
+  }
+  function issueMessage(issue) {
+    return t(issue.field === 'price' ? ('pass.errPrice' + issue.code) : ('pass.errCount' + issue.code));
+  }
+  function displayPriceValue(v) {
+    const chk = validatePriceInput(v);
+    return chk.ok ? formatPriceDisplay(chk.digits) : String(v == null ? '' : v);
+  }
   function parseCount(v) {
     if (typeof v !== 'string') v = v == null ? '' : String(v);
     v = v.trim();
@@ -451,6 +490,16 @@
 
     el.nameA = $('#nameA'); el.priceA = $('#priceA'); el.countA = $('#countA'); el.expiryA = $('#expiryA');
     el.nameB = $('#nameB'); el.priceB = $('#priceB'); el.countB = $('#countB'); el.expiryB = $('#expiryB');
+    [['A', el.priceA], ['B', el.priceB]].forEach(function (spec) {
+      const box = spec[1].closest('.pass-fields');
+      if (!box) return;
+      const p = document.createElement('p');
+      p.className = 'pass-err';
+      p.id = 'passErr' + spec[0];
+      p.setAttribute('role', 'alert');
+      p.hidden = true;
+      box.insertAdjacentElement('afterend', p);
+    });
     el.expiryAText = $('#expiryAText'); el.expiryBText = $('#expiryBText');
 
     el.confirmBtn = $('#confirmBtn');
@@ -489,13 +538,13 @@
     el.cap.value = state.cap === null ? '' : String(state.cap);
 
     el.nameA.value = state.passes.A.name;
-    el.priceA.value = formatPriceDisplay(state.passes.A.price);
+    el.priceA.value = displayPriceValue(state.passes.A.price);
     el.countA.value = state.passes.A.count;
     sizeCountInput(el.countA);
     el.expiryA.value = state.passes.A.expiry;
 
     el.nameB.value = state.passes.B.name;
-    el.priceB.value = formatPriceDisplay(state.passes.B.price);
+    el.priceB.value = displayPriceValue(state.passes.B.price);
     el.countB.value = state.passes.B.count;
     sizeCountInput(el.countB);
     el.expiryB.value = state.passes.B.expiry;
@@ -796,6 +845,30 @@
     paintDetail('B', b);
     renderBreakeven(a, b, winner);
 
+    // 입력 오류 표시 (가격·횟수) — 오류가 있으면 이전 결과를 숨기고 이유를 보여 주며 판정을 멈춘다.
+    ['A', 'B'].forEach(function (L) {
+      const issue = fieldIssue(L);
+      const errEl = document.getElementById('passErr' + L);
+      const priceEl = L === 'A' ? el.priceA : el.priceB;
+      const countEl = L === 'A' ? el.countA : el.countB;
+      priceEl.removeAttribute('aria-invalid');
+      countEl.removeAttribute('aria-invalid');
+      if (errEl) { errEl.hidden = !issue; errEl.textContent = issue ? issueMessage(issue) : ''; }
+      if (issue) (issue.field === 'price' ? priceEl : countEl).setAttribute('aria-invalid', 'true');
+    });
+    const firstIssue = fieldIssue('A') || fieldIssue('B');
+    if (firstIssue) {
+      el.resultWinner.textContent = t('pass.errResultTitle');
+      el.resultBig.textContent = t('pass.cannotCalc');
+      el.resultBig.classList.remove('is-long');
+      el.resultBig.classList.add('is-na');
+      el.diffBanner.hidden = false;
+      el.diffBanner.classList.remove('is-tie');
+      el.diffBanner.classList.add('is-na');
+      el.diffText.textContent = issueMessage(firstIssue);
+      return;
+    }
+
     el.resultBig.classList.remove('is-long', 'is-na');
     el.diffBanner.classList.remove('is-tie', 'is-na');
     el.diffBanner.hidden = false;
@@ -972,11 +1045,11 @@
     state.passes.B.price = String(pr[1]);
     state.passes.B.count = String(p.count[1]);
     el.nameA.value = state.passes.A.name;
-    el.priceA.value = formatPriceDisplay(state.passes.A.price);
+    el.priceA.value = displayPriceValue(state.passes.A.price);
     el.countA.value = state.passes.A.count;
     sizeCountInput(el.countA);
     el.nameB.value = state.passes.B.name;
-    el.priceB.value = formatPriceDisplay(state.passes.B.price);
+    el.priceB.value = displayPriceValue(state.passes.B.price);
     el.countB.value = state.passes.B.count;
     sizeCountInput(el.countB);
   }
@@ -1146,9 +1219,18 @@
       const L = spec[0], input = spec[1];
       input.addEventListener('input', function () {
         const raw = input.value;
+        const res = validatePriceInput(raw);
+        if (!res.ok) {
+          // 허용 외 입력(음수·소수·지수표기·문자·잘못된 쉼표·자릿수 초과): 원문 유지 + 오류 표시, 계산 중단
+          state.passes[L].price = raw;
+          state.presetKey = null;
+          state.dirty = true;
+          renderAll();
+          return;
+        }
         const caret = input.selectionStart === null ? raw.length : input.selectionStart;
         const digitsBefore = raw.slice(0, caret).replace(/\D/g, '').length;
-        const digits = cleanDigits(raw.replace(/\D/g, '').slice(0, 12), 12);
+        const digits = res.digits;
         const formatted = formatPriceDisplay(digits);
         if (input.value !== formatted) {
           input.value = formatted;
@@ -1168,7 +1250,15 @@
     [['A', el.countA], ['B', el.countB]].forEach(function (spec) {
       const L = spec[0], input = spec[1];
       input.addEventListener('input', function () {
-        const clean = input.value.replace(/[^\d]/g, '').slice(0, 5);
+        const res = validateCountInput(input.value);
+        if (!res.ok) {
+          state.passes[L].count = input.value;
+          state.presetKey = null;
+          state.dirty = true;
+          renderAll();
+          return;
+        }
+        const clean = res.digits;
         if (clean !== input.value) input.value = clean;
         sizeCountInput(input);
         state.passes[L].count = clean;
@@ -1226,6 +1316,16 @@
     }
     el.confirmBtn.addEventListener('click', function () {
       hideClearToast();
+      const issue = fieldIssue('A') || fieldIssue('B');
+      if (issue) {
+        // 입력 오류가 있으면 결과 단계로 넘어가지 않고 오류 필드로 되돌린다.
+        const inp = issue.letter === 'A'
+          ? (issue.field === 'price' ? el.priceA : el.countA)
+          : (issue.field === 'price' ? el.priceB : el.countB);
+        renderAll();
+        try { inp.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+        return;
+      }
       setStep('result');
       try { el.resultBig.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
     });
